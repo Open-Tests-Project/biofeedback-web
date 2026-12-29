@@ -32,7 +32,7 @@ layer may do. These are the rules it does not make obvious.
 - A new package in a `package.json` without the owner's word. Each one is
   something one person has to keep up to date.
 - Code or packages taken from a repository that is not public under a
-  licence that allows it. This one is MIT and public.
+  licence that allows it. This one is MIT and is written to be made public.
 - A colour in a style: use a role of `bff/frontend/style/tokens.css`, which
   is made in `open-tests-spec` and not edited here.
 - A sentence in a view or in a script: texts are in `bff/locales`.

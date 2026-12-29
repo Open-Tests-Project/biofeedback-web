@@ -1,0 +1,18 @@
+{
+  "home_title": "Biofeedback",
+  "home_lead": "Body signals recorded and shown in the browser, for research. Nothing is built yet beyond this page: it shows that the parts of the platform are in place and speak to each other.",
+  "home_state_heading": "State of the platform",
+  "home_api_label": "The API",
+  "home_api_waiting": "Asking…",
+  "home_api_running": "Runs, version {version}",
+  "home_api_not_reached": "Does not answer. Start it with \"npm run start:api\" and load this page again.",
+  "home_api_not_understood": "Answers, but not as this page expects. The API and the pages may be of different versions.",
+  "home_server_not_reached": "The server of this page does not answer any more. Start it again and load this page again.",
+  "home_browser_label": "This browser",
+  "home_browser_waiting": "Looking…",
+  "home_browser_ready": "Can reach a Bluetooth sensor from this page.",
+  "home_browser_insecure": "Cannot reach a Bluetooth sensor from this address. Open the page at localhost or at an https address.",
+  "home_browser_unsupported": "Cannot reach a Bluetooth sensor. Use Chrome or Edge on a computer, or Chrome on Android.",
+  "home_browser_no_radio": "Has Bluetooth, but this device's Bluetooth is off or missing. Turn it on and load this page again.",
+  "home_note": "This is not a medical device. It does not diagnose and does not treat."
+}

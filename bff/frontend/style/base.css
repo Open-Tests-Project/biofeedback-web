@@ -1,0 +1,72 @@
+/* What every page of the platform shares.
+
+   Every colour is a role of the project's design tokens (tokens.css, taken
+   from open-tests-spec); no colour is named here. The fonts are the
+   system's, as in the project's apps, and a page follows the device, light
+   or dark. */
+
+:root {
+  color-scheme: light dark;
+  --radius-card: 12px;
+  --gap: 16px;
+  /* Until the tokens give this part of the project a colour of its own,
+     what can be pressed has the project's. */
+  --accent: var(--project-hub-accent);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--interface-grouped);
+  color: var(--interface-text);
+  font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1, h2, p, dl, dd { margin: 0; padding: 0; }
+
+a { color: var(--accent); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: calc(var(--gap) * 2) var(--gap);
+  display: grid;
+  gap: calc(var(--gap) * 1.5);
+}
+
+.page-header { display: grid; gap: calc(var(--gap) / 2); }
+
+.page-project {
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+h1 { font-size: 2rem; line-height: 1.15; }
+
+h2 { font-size: 1.0625rem; }
+
+.page-lead { color: var(--interface-text-secondary); }
+
+.page-note {
+  color: var(--interface-text-secondary);
+  font-size: 0.875rem;
+}
+
+.card {
+  background: var(--interface-raised);
+  border: 1px solid var(--interface-border);
+  border-radius: var(--radius-card);
+  padding: var(--gap);
+  display: grid;
+  gap: var(--gap);
+}

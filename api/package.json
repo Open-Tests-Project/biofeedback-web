@@ -1,0 +1,24 @@
+{
+  "name": "biofeedback-api",
+  "version": "0.1.0",
+  "description": "The API of the biofeedback platform: what is kept and decided on the computer that runs it.",
+  "private": true,
+  "license": "MIT",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "start:dev": "node --watch index.js",
+    "test": "npm run test:unit && npm run test:features",
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:features": "cucumber-js"
+  },
+  "dependencies": {
+    "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0"
+  }
+}

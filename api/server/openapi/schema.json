@@ -1,0 +1,46 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Biofeedback API",
+    "version": "0.1.0",
+    "description": "What the biofeedback platform keeps and decides on the computer that runs it. Every answer is an envelope: the code, and with it the data, a message or a list of errors."
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "summary": "Says that the API runs, and which version it is.",
+        "responses": {
+          "200": {
+            "description": "The API runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["code", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": { "type": "integer", "const": 200 },
+                    "data": { "$ref": "#/components/schemas/ServiceInfo" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ServiceInfo": {
+        "type": "object",
+        "required": ["service", "version"],
+        "additionalProperties": false,
+        "properties": {
+          "service": { "type": "string" },
+          "version": { "type": "string" }
+        }
+      }
+    }
+  }
+}

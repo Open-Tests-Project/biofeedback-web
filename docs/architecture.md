@@ -1,0 +1,164 @@
+# How the code is laid out
+
+Two programs, `api/` and `bff/`, each a Node.js package of its own inside
+one repository. They share no code: what one needs of the other it asks
+over HTTP. Each is started from its own folder, and its files name each
+other from there (`path.resolve(process.cwd(), ...)`).
+
+```text
+browser ──► bff (pages + actions) ──► api (JSON)
+   │
+   └──► the sensor, over Web Bluetooth (the page itself; no server between)
+```
+
+## The layers
+
+Both programs, and the browser side of the pages, are written in the same
+layers. **A layer may call a layer below it, never one beside it or above
+it.** Skipping down is allowed and usual: most services call jobs directly.
+
+```text
+routes ► services ► features ► operations ► jobs ► drivers
+```
+
+| Layer | What it is | Rules |
+|---|---|---|
+| route | Takes a request, hands a service what it needs, sends the service's answer. | No rule of the domain. Paths are named in `constants.js` only. |
+| service | The entry for one request. | Called by routes only. Answers with the envelope. Lets no error out. |
+| feature, operation | Jobs put together, when one request needs several steps. | None exists yet; add one when a service grows a second step that another service needs too. |
+| job | One action with one reason to change. | Calls drivers only. No `try`/`catch`: an error goes up to the service. |
+| driver | The only code that touches what is outside the program: the disk, the network, a database, the browser's own abilities. | Says nothing about what its answer means. |
+
+One function in a file, the file named after it; no shared state, no class
+and no `this` (a custom element in a page would be the one exception, since
+the browser requires a class there). Whatever a function needs is in its
+parameters.
+
+## The envelope
+
+Every service, and so every JSON answer of both servers, is
+
+```js
+{ code, data?, message?, errors? }
+```
+
+`code` is also the HTTP status. `message` is a code in capitals for a
+program to read (`API_NOT_REACHED`), or a sentence when a person started
+the request; `errors` lists what did not fit, field by field.
+
+## The API (`api/`)
+
+```text
+index.js                 starts it
+config.js                the settings, from the environment
+server/index.js          builds the server: hooks, routes, handlers
+server/constants.js      every path
+server/routes/           the routes
+server/hooks/            what runs before a route
+server/openapi/          schema.json, the description of the API, and what reads it
+src/<area>/services|features|operations|jobs
+drivers/
+tests/unit, tests/features
+```
+
+- **The description comes first.** `server/openapi/schema.json` is an
+  OpenAPI document. A route takes its schema from it
+  (`schemaForRoute`), so a route that is not described does not start, and
+  an answer that is not as described is not sent.
+- **`src/` is cut by area**, not by layer: `src/system` now, and later one
+  folder for each thing the platform knows (protocols, sessions, ...). An
+  area reaches another only through that area's services. No code of the
+  web framework is under `src/`.
+- **A request is checked as sent**: a member the schema does not name, or a
+  value of another type, is answered 400, never mended.
+
+## The pages (`bff/`)
+
+```text
+index.js, config.js
+backend/index.js         builds the server
+backend/routes/web.js    the pages
+backend/routes/api.js    the actions
+backend/hooks/
+backend/src/services|jobs
+backend/drivers/
+views/                   Handlebars: layout.handlebars, <page>/index.handlebars
+locales/<language>/      common.json, <page>.json
+frontend/                what runs in the browser (below)
+public/                  what webpack builds; not kept in git
+tests/unit, tests/features
+```
+
+- **One path for everything a page asks:** `POST /api/action/<action>`,
+  with what the action needs under `payload`. The route names each action
+  and builds each service's input member by member: what the server knows
+  by itself (where the API is) goes beside the payload, never into it, and
+  nothing is spread from the body.
+- **Texts are data.** A view holds no sentence: `{{_t "key"}}` takes it
+  from `locales`. The same texts are handed to the page's script, so what
+  the script writes later is in the page's language. A test holds every
+  language to the same keys and every key to being used.
+- **What is handed to the script** is JSON inside the page, written so that
+  no text can break out of it (`serializeClientData`).
+
+### The browser side (`bff/frontend/`)
+
+```text
+context_factory.js             the store of a page
+elements_registry_factory.js   a page's elements by name
+helpers.js                     results
+drivers/                       http.js (actions), browser.js (what the browser can do)
+utils/                         i18n.js
+style/                         tokens.css (from open-tests-spec), base.css
+pages/<page>/
+  index.js            what webpack starts from
+  presentation.js     the glue: listens, calls services, writes the page
+  context.js          the page's store
+  elements_registry.js, selectors.json
+  style.css
+  src/services|features|jobs
+```
+
+Every folder under `pages/` becomes one script and one style of its own.
+
+- **service**: called by `presentation.js`. Never throws; always a result:
+  `{ ok: true, data }` or `{ ok: false, message, errors }`.
+- **feature**: a pure rule. No request, no element, no store. Note that
+  this is the opposite of a feature on a server, which may reach a driver
+  through jobs.
+- **job**: one request, no judgement.
+- **presentation**: not a layer. It holds no rule and never catches; it
+  switches on `result.ok`.
+- **The store** refuses a key it was not made with.
+- **Elements** are found through the registry, by the names in
+  `selectors.json`; the features of `tests/features` read the same file. No
+  `querySelector` elsewhere.
+- **Text is written as text** (`textContent`), never put together as
+  markup.
+- **Colours** are roles of `tokens.css`; a test holds the styles to naming
+  none of their own.
+
+## What keeps other sites out
+
+A program that listens on your own computer can be reached by any website
+open in your browser. Two hooks answer that:
+
+- `refuseForeignHost` (both servers): a request made for a name that is not
+  this computer's, or one listed in `ALLOWED_HOSTS`, is refused. This stops
+  a site that points a name of its own at `127.0.0.1`.
+- `refuseForeignOrigin` (the actions): an action is answered only to a page
+  of this server, told by what the browser itself writes on the request.
+
+Neither is a login. Before either program is put where other people can
+reach it, it needs accounts.
+
+## The tests
+
+- `node --test` for the unit tests, with no package: a server is built
+  without listening and asked directly.
+- Cucumber for the features. The API's are asked over HTTP; the pages' are
+  opened in Chrome (`puppeteer-core`, which brings no browser of its own)
+  against the real API, started as its own program. No fixed port is used,
+  so a run never meets a server you have running.
+- A step names an element by its key in `selectors.json` and a text by its
+  key in `locales`.

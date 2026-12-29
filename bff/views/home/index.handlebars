@@ -1,0 +1,23 @@
+<main class="page">
+  <header class="page-header">
+    <p class="page-project">{{_t "project_name"}}</p>
+    <h1>{{_t "home_title"}}</h1>
+    <p class="page-lead">{{_t "home_lead"}}</p>
+  </header>
+
+  <section class="card" aria-labelledby="state-heading">
+    <h2 id="state-heading">{{_t "home_state_heading"}}</h2>
+    <dl class="checks">
+      <div class="check">
+        <dt>{{_t "home_api_label"}}</dt>
+        <dd id="api-status" data-state="waiting" aria-live="polite">{{_t "home_api_waiting"}}</dd>
+      </div>
+      <div class="check">
+        <dt>{{_t "home_browser_label"}}</dt>
+        <dd id="browser-status" data-state="waiting" aria-live="polite">{{_t "home_browser_waiting"}}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <p class="page-note">{{_t "home_note"}}</p>
+</main>

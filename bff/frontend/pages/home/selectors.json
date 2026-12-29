@@ -1,0 +1,5 @@
+{
+  "client_data": "#client-data",
+  "api_status": "#api-status",
+  "browser_status": "#browser-status"
+}

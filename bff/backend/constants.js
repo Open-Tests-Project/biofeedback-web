@@ -1,0 +1,17 @@
+"use strict";
+
+//=====================
+// Every path of the server is named here and nowhere else.
+// The pages ask for everything through one path, /api/action/<action>: the
+// actions are named in ACTIONS and the route answers no other.
+//======================
+module.exports = {
+    PATHS: {
+        HOME: "/",
+        ACTION: "/api/action/:action",
+        PUBLIC: "/public/"
+    },
+    ACTIONS: {
+        GET_API_HEALTH: "getApiHealth"
+    }
+};

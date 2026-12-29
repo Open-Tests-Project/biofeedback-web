@@ -1,0 +1,21 @@
+{
+  "name": "biofeedback-web",
+  "version": "0.1.0",
+  "description": "Biofeedback in the browser, for research: the pages and the API of the Open Tests Project's biofeedback platform.",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "api",
+    "bff"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace bff",
+    "start:api": "npm run start --workspace api",
+    "start:bff": "npm run start --workspace bff",
+    "test": "npm run test --workspace api && npm run test --workspace bff",
+    "test:unit": "npm run test:unit --workspace api && npm run test:unit --workspace bff"
+  }
+}

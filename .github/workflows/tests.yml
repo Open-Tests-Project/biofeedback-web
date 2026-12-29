@@ -1,0 +1,55 @@
+# Runs every check of the repository on GitHub at every push and pull
+# request: the API's and the pages' unit tests, the API's features, and the
+# pages' features in the Chrome the runner comes with.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest version the packages say they run on, and the one the
+        # code is written on.
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: The versions used
+        run: |
+          node --version
+          npm --version
+          google-chrome --version
+
+      # Exactly the packages of package-lock.json, and none of their
+      # install scripts.
+      - name: The packages
+        run: npm ci --ignore-scripts
+
+      - name: The API
+        run: npm run test --workspace api
+
+      - name: The pages
+        run: npm run test --workspace bff

@@ -1,0 +1,55 @@
+<main class="page">
+  <header class="page-header">
+    <p class="back"><a href="{{links.home}}">{{_t "sensor_back"}}</a></p>
+    <h1>{{_t "sensor_title"}}</h1>
+    <p class="page-lead">{{_t "sensor_lead"}}</p>
+  </header>
+
+  <p class="notice" id="browser-notice" role="alert" hidden></p>
+
+  <section class="card" aria-labelledby="connection-heading">
+    <h2 id="connection-heading">{{_t "sensor_connection_heading"}}</h2>
+    <div class="controls">
+      <button type="button" id="connect-button" disabled>{{_t "sensor_connect"}}</button>
+      <button type="button" id="reconnect-button" class="quiet" disabled>{{_t "sensor_reconnect"}}</button>
+      <button type="button" id="disconnect-button" class="quiet" disabled>{{_t "sensor_disconnect"}}</button>
+    </div>
+    <p class="status" id="connection-status" data-state="waiting" aria-live="polite">{{_t "sensor_state_idle"}}</p>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "sensor_name_label"}}</dt><dd id="device-name">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_manufacturer_label"}}</dt><dd id="device-manufacturer">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_model_label"}}</dt><dd id="device-model">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_firmware_label"}}</dt><dd id="device-firmware">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_battery_label"}}</dt><dd id="device-battery">{{_t "sensor_unknown"}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="live-heading">
+    <h2 id="live-heading">{{_t "sensor_live_heading"}}</h2>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "sensor_heart_rate_label"}}</dt><dd id="heart-rate" class="large">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_contact_label"}}</dt><dd id="contact">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_intervals_label"}}</dt><dd id="last-intervals">{{_t "sensor_unknown"}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="tally-heading">
+    <h2 id="tally-heading">{{_t "sensor_tally_heading"}}</h2>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "sensor_packets_label"}}</dt><dd id="count-packets">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_refused_label"}}</dt><dd id="count-refused">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_hidden_label"}}</dt><dd id="count-hidden">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_between_label"}}</dt><dd id="time-between">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_intervals_count_label"}}</dt><dd id="count-intervals">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_per_packet_label"}}</dt><dd id="per-packet">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_covered_label"}}</dt><dd id="time-covered">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_lost_label"}}</dt><dd id="count-lost">{{_t "sensor_unknown"}}</dd></div>
+    </dl>
+    <div class="controls">
+      <button type="button" id="save-button" class="quiet" disabled>{{_t "sensor_save"}}</button>
+    </div>
+    <p class="page-note">{{_t "sensor_log_note"}}</p>
+  </section>
+
+  <p class="page-note">{{_t "sensor_note"}}</p>
+</main>

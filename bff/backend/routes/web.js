@@ -21,19 +21,33 @@ module.exports = async function webRoutes(fastify, config) {
         }
     };
 
-    fastify.get(PATHS.HOME, { schema: schema }, async function homeHandler(request, reply) {
-        const result = await buildPageService({
-            page: "home",
-            publicDir: config.PUBLIC_DIR,
-            requestedLanguage: request.query.lang,
-            acceptLanguage: request.headers["accept-language"]
+    //=====================
+    // Each page: its path, and the name of its folder under views/,
+    // locales/ and frontend/pages/. The links a view may write are the
+    // paths named here, handed to every view.
+    //======================
+    const pages = [
+        { path: PATHS.HOME, page: "home" },
+        { path: PATHS.SENSOR_CHECK, page: "sensor-check" }
+    ];
+    const links = { home: PATHS.HOME, sensorCheck: PATHS.SENSOR_CHECK };
+
+    for (const entry of pages) {
+        fastify.get(entry.path, { schema: schema }, async function pageHandler(request, reply) {
+            const result = await buildPageService({
+                page: entry.page,
+                publicDir: config.PUBLIC_DIR,
+                links: links,
+                requestedLanguage: request.query.lang,
+                acceptLanguage: request.headers["accept-language"]
+            });
+            if (result.code !== 200) {
+                return reply.code(result.code).type("text/plain; charset=utf-8").send(result.message);
+            }
+            // The language of the page depends on what the browser asked for.
+            reply.header("vary", "accept-language");
+            reply.header("cache-control", "no-store");
+            return reply.view(entry.page + "/index.handlebars", result.data);
         });
-        if (result.code !== 200) {
-            return reply.code(result.code).type("text/plain; charset=utf-8").send(result.message);
-        }
-        // The language of the page depends on what the browser asked for.
-        reply.header("vary", "accept-language");
-        reply.header("cache-control", "no-store");
-        return reply.view("home/index.handlebars", result.data);
-    });
+    }
 };

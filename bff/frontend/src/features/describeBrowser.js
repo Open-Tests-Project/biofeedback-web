@@ -14,13 +14,13 @@
  */
 module.exports = function describeBrowserFeature(abilities) {
     if (abilities.isSecureContext !== true) {
-        return { state: "error", textKey: "home_browser_insecure", values: {} };
+        return { state: "error", textKey: "browser_insecure", values: {} };
     }
     if (abilities.hasBluetooth !== true) {
-        return { state: "error", textKey: "home_browser_unsupported", values: {} };
+        return { state: "error", textKey: "browser_unsupported", values: {} };
     }
     if (abilities.bluetoothAvailable !== true) {
-        return { state: "error", textKey: "home_browser_no_radio", values: {} };
+        return { state: "error", textKey: "browser_no_radio", values: {} };
     }
-    return { state: "ok", textKey: "home_browser_ready", values: {} };
+    return { state: "ok", textKey: "browser_ready", values: {} };
 };

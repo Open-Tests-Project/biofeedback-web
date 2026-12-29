@@ -10,9 +10,6 @@
   "home_server_not_reached": "The server of this page does not answer any more. Start it again and load this page again.",
   "home_browser_label": "This browser",
   "home_browser_waiting": "Looking…",
-  "home_browser_ready": "Can reach a Bluetooth sensor from this page.",
-  "home_browser_insecure": "Cannot reach a Bluetooth sensor from this address. Open the page at localhost or at an https address.",
-  "home_browser_unsupported": "Cannot reach a Bluetooth sensor. Use Chrome or Edge on a computer, or Chrome on Android.",
-  "home_browser_no_radio": "Has Bluetooth, but this device's Bluetooth is off or missing. Turn it on and load this page again.",
+  "home_sensor_link": "Check a sensor",
   "home_note": "This is not a medical device. It does not diagnose and does not treat."
 }

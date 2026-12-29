@@ -1,7 +1,7 @@
 "use strict";
 
 const helpers = require("frontend/helpers");
-const readBrowserAbilitiesJob = require("frontend/pages/home/src/jobs/readBrowserAbilities");
+const readBrowserAbilitiesJob = require("frontend/src/jobs/readBrowserAbilities");
 
 /**
  * Service: what this browser can do at this address. Never throws.

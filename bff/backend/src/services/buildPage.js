@@ -7,6 +7,7 @@ const pickPageLanguageJob = require(path.resolve(process.cwd(), "backend", "src"
 const readTextsJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "readTexts"));
 const readPageAssetsJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "readPageAssets"));
 const serializeClientDataJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "serializeClientData"));
+const readAppVersionJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "readAppVersion"));
 
 /**
  * Service: everything a view needs to render one page: its language, its
@@ -16,6 +17,7 @@ const serializeClientDataJob = require(path.resolve(process.cwd(), "backend", "s
  * @param {Object} inputs
  * @param {string} inputs.page - The page's folder name
  * @param {string} inputs.publicDir - The folder of the build, from the settings
+ * @param {Object} inputs.links - The paths a view may link to, by name
  * @param {(string|undefined)} inputs.requestedLanguage - From the address
  * @param {(string|undefined)} inputs.acceptLanguage - The browser's header
  * @returns {Promise<{code: number, data?: Object, message?: string}>}
@@ -28,13 +30,15 @@ module.exports = async function buildPageService(inputs) {
         }
         const language = pickPageLanguageJob({ requestedLanguage: inputs.requestedLanguage, acceptLanguage: inputs.acceptLanguage });
         const texts = await readTextsJob({ language: language, page: inputs.page });
+        const appVersion = await readAppVersionJob();
         return {
             code: 200,
             data: {
                 language: language,
                 texts: texts,
                 assets: assets,
-                clientData: serializeClientDataJob({ language: language, texts: texts })
+                links: inputs.links,
+                clientData: serializeClientDataJob({ language: language, texts: texts, appVersion: appVersion })
             }
         };
     } catch (error) {

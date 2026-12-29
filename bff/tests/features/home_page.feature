@@ -29,4 +29,4 @@ Feature: The home page shows the state of the platform
     # is on is not the page's to decide, so both answers are right here.
     Given the API runs
     When I open the home page
-    Then "browser_status" says one of the texts "home_browser_ready, home_browser_no_radio"
+    Then "browser_status" says one of the texts "browser_ready, browser_no_radio"

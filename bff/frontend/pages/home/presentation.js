@@ -4,9 +4,9 @@ const context = require("frontend/pages/home/context");
 const elements = require("frontend/pages/home/elements_registry");
 const translate = require("frontend/utils/i18n");
 const checkApiService = require("frontend/pages/home/src/services/checkApi");
-const checkBrowserService = require("frontend/pages/home/src/services/checkBrowser");
+const checkBrowserService = require("frontend/src/services/checkBrowser");
 const describeApiStateFeature = require("frontend/pages/home/src/features/describeApiState");
-const describeBrowserFeature = require("frontend/pages/home/src/features/describeBrowser");
+const describeBrowserFeature = require("frontend/src/features/describeBrowser");
 
 //=====================
 // The glue of the home page: it reads what the server handed over, asks the

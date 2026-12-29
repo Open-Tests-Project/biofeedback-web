@@ -3,9 +3,10 @@
 Body signals recorded and shown in the browser, for research. A part of the
 [Open Tests Project](https://github.com/Open-Tests-Project).
 
-> **Status: the foundations.** There is one page, and it shows that the
-> parts of the platform are in place and speak to each other. No sensor is
-> read yet, and nothing is recorded.
+> **Status: the first sensor.** A page connects a heart-rate strap and
+> shows what it sends, packet by packet, so that the strap and the browser
+> can be checked before anything is built on them. Nothing is recorded on a
+> server yet: what the page saw is a file you save yourself.
 
 This is not a medical device. It does not diagnose and does not treat.
 
@@ -36,6 +37,23 @@ Then open <http://127.0.0.1:4300>. The page says whether the API runs and
 whether your browser can reach a Bluetooth sensor (Chrome and Edge can;
 Safari and Firefox cannot, and no browser on an iPhone or iPad).
 
+### Check a sensor
+
+<http://127.0.0.1:4300/sensor-check> connects a heart-rate strap that
+follows Bluetooth's standard heart-rate service (a Polar H10, for one).
+Wet the electrodes, put the strap on, press **Connect a strap** and choose
+it in the browser's list. A strap that another app holds (the maker's app
+on a phone, a watch) may not appear or not answer: close that app first.
+
+The page shows the last packet and counts what came since connecting: how
+often packets arrive, how many beats each brings, whether the beats add up
+to the time on the clock, how many packets came while the page was hidden,
+and how often the connection was lost. **Save the log** writes everything
+the page saw to a file on your computer, one line for each thing that
+happened ([its format](docs/architecture.md#the-log-of-a-sensor-check)).
+The log holds the strap's name, which on a Polar strap includes its serial
+number; it goes nowhere unless you send it.
+
 Both programs listen on this computer only (`127.0.0.1`), the pages on port
 4300 and the API on 4310. To change that, copy `.env.example` to `.env` in
 `api/` or `bff/` and edit it.
@@ -57,8 +75,13 @@ npm test
 |---|---|---|
 | The API's unit tests | `api/tests/unit` | the routes against their description, what is refused, what a failure writes |
 | The API's features | `api/tests/features` | the API asked over HTTP, as a program outside it does |
-| The pages' unit tests | `bff/tests/unit` | the server, the language of a page, the texts in every language, the browser-side rules, the styles |
+| The pages' unit tests | `bff/tests/unit` | the server, the language of a page, the texts in every language, the browser-side rules, the reading of a heart-rate packet against the project's shared cases, the Bluetooth driver, the styles |
 | The pages' features | `bff/tests/features` | the pages opened in a real Chrome, against the real API |
+
+No test needs a strap: the driver and the page are tried against a
+pretended one (`bff/tests/helpers/installFakeStrap.js`), which sends what
+each test says. What a real strap and a real browser do together is what
+the sensor check itself is for.
 
 The pages' features need Chrome on the computer (`CHROME_PATH` names
 another browser of the same family). GitHub runs everything at every push
@@ -79,12 +102,20 @@ tokens.
   [`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec)
   (`design/open-tests.tokens.json`) and copied from its commit `eea3540`.
   It is not edited here.
+- `bff/tests/shared/heart-rate-packet-cases.json` is the project's cases
+  for reading a heart-rate packet, made in `open-tests-spec`
+  (`biofeedback/cases`, with the rule in `biofeedback/spec.md`) and copied
+  from its commit `f19bec5`.
+  `bff/frontend/src/features/parseHeartRatePacket.js` is held to them. It is
+  not edited here; a test says when it differs from the one of an
+  `open-tests-spec` beside this repository.
 
 ## Not done yet
 
-Reading a sensor; recording; protocols; exports; keeping anything between
-visits; accounts; a colour of this part's own in the design tokens; a check
-that `tokens.css` is still the one of `open-tests-spec`.
+Recording; a breathing pacer; protocols; exports; keeping anything between
+visits; accounts; sensors other than a heart-rate strap; a colour of this
+part's own in the design tokens; the copies from `open-tests-spec` taken at
+a recorded commit and checked as the apps do (`shared.json`).
 
 ## Licence
 

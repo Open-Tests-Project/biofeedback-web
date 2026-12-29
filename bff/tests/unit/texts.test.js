@@ -74,17 +74,40 @@ test("every text a view asks for is there", function () {
 test("every text a page's features ask for is there, and every text of a page is asked for", function () {
     for (const page of pages) {
         const own = texts(constants.LANGUAGES[0], page);
+        const prefix = Object.keys(own)[0].split("_")[0];
+        for (const key of Object.keys(own)) {
+            assert.ok(key.startsWith(prefix + "_"), page + ": " + key + " does not begin with " + prefix + "_");
+        }
         const sources = [fs.readFileSync(path.resolve(process.cwd(), "views", page, "index.handlebars"), "utf8")];
         const features = path.resolve(process.cwd(), "frontend", "pages", page, "src", "features");
         for (const file of fs.readdirSync(features)) {
             const source = fs.readFileSync(path.resolve(features, file), "utf8");
             sources.push(source);
-            for (const match of source.matchAll(/textKey: "([^"]+)"/g)) {
-                assert.ok(Object.hasOwn(own, match[1]), file + ": " + match[1]);
+            // Every key written in a feature, whether it stands after
+            // "textKey:" or in a list to choose from: the keys of a page
+            // all begin with the page's own word.
+            for (const match of source.matchAll(/"([a-z]+_[a-z0-9_]+)"/g)) {
+                if (match[1].startsWith(prefix + "_")) {
+                    assert.ok(Object.hasOwn(own, match[1]), file + ": " + match[1]);
+                }
             }
         }
         for (const key of Object.keys(own)) {
             assert.ok(sources.join("\n").includes("\"" + key + "\""), "never asked for: " + key);
         }
     }
+});
+
+test("every text the features of all pages ask for is among the texts of all pages", function () {
+    const common = texts(constants.LANGUAGES[0], "common");
+    const features = path.resolve(process.cwd(), "frontend", "src", "features");
+    let asked = 0;
+    for (const file of fs.readdirSync(features)) {
+        const source = fs.readFileSync(path.resolve(features, file), "utf8");
+        for (const match of source.matchAll(/textKey: "([^"]+)"/g)) {
+            assert.ok(Object.hasOwn(common, match[1]), file + ": " + match[1]);
+            asked += 1;
+        }
+    }
+    assert.ok(asked >= 4);
 });

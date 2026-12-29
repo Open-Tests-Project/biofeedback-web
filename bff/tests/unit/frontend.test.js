@@ -13,7 +13,7 @@ const elementsRegistryFactory = require("frontend/elements_registry_factory");
 const helpers = require("frontend/helpers");
 const translate = require("frontend/utils/i18n");
 const describeApiState = require("frontend/pages/home/src/features/describeApiState");
-const describeBrowser = require("frontend/pages/home/src/features/describeBrowser");
+const describeBrowser = require("frontend/src/features/describeBrowser");
 const checkApi = require("frontend/pages/home/src/services/checkApi");
 
 test("the store keeps its declared keys and refuses every other", function () {
@@ -140,27 +140,27 @@ test("what the page says about the API", function () {
 
 test("what the page says about the browser, for every case", function () {
     const expected = {
-        "false,false,false": "home_browser_insecure",
-        "false,false,true": "home_browser_insecure",
-        "false,true,false": "home_browser_insecure",
-        "false,true,true": "home_browser_insecure",
-        "true,false,false": "home_browser_unsupported",
-        "true,false,true": "home_browser_unsupported",
-        "true,true,false": "home_browser_no_radio",
-        "true,true,true": "home_browser_ready"
+        "false,false,false": "browser_insecure",
+        "false,false,true": "browser_insecure",
+        "false,true,false": "browser_insecure",
+        "false,true,true": "browser_insecure",
+        "true,false,false": "browser_unsupported",
+        "true,false,true": "browser_unsupported",
+        "true,true,false": "browser_no_radio",
+        "true,true,true": "browser_ready"
     };
     for (const secure of [false, true]) {
         for (const has of [false, true]) {
             for (const available of [false, true]) {
                 const said = describeBrowser({ isSecureContext: secure, hasBluetooth: has, bluetoothAvailable: available });
                 assert.equal(said.textKey, expected[[secure, has, available].join(",")]);
-                assert.equal(said.state, said.textKey === "home_browser_ready" ? "ok" : "error");
+                assert.equal(said.state, said.textKey === "browser_ready" ? "ok" : "error");
             }
         }
     }
     // What is not said to be so is not so.
-    assert.equal(describeBrowser({}).textKey, "home_browser_insecure");
-    assert.equal(describeBrowser({ isSecureContext: true, hasBluetooth: "yes", bluetoothAvailable: 1 }).textKey, "home_browser_unsupported");
+    assert.equal(describeBrowser({}).textKey, "browser_insecure");
+    assert.equal(describeBrowser({ isSecureContext: true, hasBluetooth: "yes", bluetoothAvailable: 1 }).textKey, "browser_unsupported");
 });
 
 test("the service that checks the API asks one action and never throws", async function () {

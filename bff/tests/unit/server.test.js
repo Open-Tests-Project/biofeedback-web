@@ -22,6 +22,8 @@ function publicDir(manifest) {
         fs.writeFileSync(path.join(folder, "manifest.json"), JSON.stringify(manifest));
         fs.writeFileSync(path.join(folder, "home_abc.js"), "// script");
         fs.writeFileSync(path.join(folder, "home_abc.css"), "/* style */");
+        fs.writeFileSync(path.join(folder, "sensor-check_abc.js"), "// script");
+        fs.writeFileSync(path.join(folder, "sensor-check_abc.css"), "/* style */");
     }
     return folder;
 }
@@ -29,7 +31,10 @@ function publicDir(manifest) {
 function configWith(changes) {
     return Object.assign({
         IS_PROD: false, HOST: "127.0.0.1", PORT: 0, API_URL: "http://127.0.0.1:1", ALLOWED_HOSTS: [],
-        PUBLIC_DIR: publicDir({ "home.js": "home_abc.js", "home.css": "home_abc.css" })
+        PUBLIC_DIR: publicDir({
+            "home.js": "home_abc.js", "home.css": "home_abc.css",
+            "sensor-check.js": "sensor-check_abc.js", "sensor-check.css": "sensor-check_abc.css"
+        })
     }, changes);
 }
 
@@ -79,6 +84,28 @@ test("the home page is given in the language asked for, with its script, its sty
     assert.match(italian.body, /Stato della piattaforma/);
     const asked = await server.inject({ method: "GET", url: "/?lang=it", headers: local });
     assert.match(asked.body, /<html lang="it">/);
+    await server.close();
+});
+
+test("the page of the sensor check is given with its own script, its texts and the version of the pages", async function () {
+    const server = await buildServer({ config: configWith({}) });
+    const page = await server.inject({ method: "GET", url: "/sensor-check", headers: local });
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /<script src="\/public\/sensor-check_abc\.js" defer><\/script>/);
+    assert.match(page.body, /<link rel="stylesheet" href="\/public\/sensor-check_abc\.css">/);
+    assert.match(page.body, /<a href="\/">/);
+    assert.ok(!/\[[a-z_]+\]/.test(page.body));
+    // Nothing can be pressed before the page's script has looked at the browser.
+    assert.equal((page.body.match(/<button /g) || []).length, 4);
+    assert.equal((page.body.match(/<button [^>]*disabled>/g) || []).length, 4);
+    const handed = JSON.parse(page.body.match(/<script type="application\/json" id="client-data">(.*)<\/script>/)[1]);
+    assert.equal(handed.appVersion, require(path.resolve(process.cwd(), "package.json")).version);
+    assert.equal(handed.texts.sensor_connect, "Connect a strap");
+    // The home page links to it.
+    const home = await server.inject({ method: "GET", url: "/", headers: local });
+    assert.match(home.body, /<a id="sensor-check-link" href="\/sensor-check">Check a sensor<\/a>/);
+    const italian = await server.inject({ method: "GET", url: "/sensor-check?lang=it", headers: local });
+    assert.match(italian.body, /Collega una fascia/);
     await server.close();
 });
 

@@ -107,9 +107,11 @@ tests/unit, tests/features
 context_factory.js             the store of a page
 elements_registry_factory.js   a page's elements by name
 helpers.js                     results
-drivers/                       http.js (actions), browser.js (what the browser can do)
+drivers/                       http.js (actions), browser.js (what the browser can do),
+                               bluetooth.js (a heart-rate sensor), download.js (a file to keep)
 utils/                         i18n.js
 style/                         tokens.css (from open-tests-spec), base.css
+src/services|features|jobs     what more than one page uses
 pages/<page>/
   index.js            what webpack starts from
   presentation.js     the glue: listens, calls services, writes the page
@@ -138,6 +140,62 @@ Every folder under `pages/` becomes one script and one style of its own.
 - **Colours** are roles of `tokens.css`; a test holds the styles to naming
   none of their own.
 
+### A sensor (`drivers/bluetooth.js`)
+
+The browser holds the connection to a sensor; no server is in between. The
+driver speaks Bluetooth's standard heart-rate service and decides nothing:
+it passes every packet on as it came, as its own copy of the bytes, with
+the time it arrived (`performance.now()`, milliseconds since the page was
+opened, a clock that never goes back). That time is when the packet reached
+the page, not when the heart beat.
+
+- **What a packet means** is a rule of the whole project, written in
+  `open-tests-spec` (`biofeedback/spec.md`) with its cases.
+  `src/features/parseHeartRatePacket.js` follows it and is held to the
+  cases (`tests/shared/`). A packet that cannot be read is refused whole,
+  with the reason. The time between two beats is kept as sent, in 1/1024 of
+  a second; milliseconds are worked out from it (`intervalToMs`), exactly.
+- **A person chooses the sensor**, in the browser's own list, after
+  pressing a button; the page never sees a device that was not chosen. A
+  sensor whose connection was lost can be connected again without the list.
+- **One connection, one set of listeners.** A lost connection, a closed one
+  and one that failed half way all take their listeners with them, so that
+  connecting again never hears a packet twice.
+- **Nothing waits without end.** A browser may wait for a sensor that does
+  not answer for as long as it takes. The page gives each attempt a number;
+  the person can give an attempt up, and an answer that comes after that is
+  dropped (and the sensor let go, unless the person is with it again).
+
+### The log of a sensor check
+
+The page of the sensor check keeps everything it sees in its store and
+hands it over as a file when asked (`sensor-check-<day>T<time>Z.jsonl`):
+JSON Lines, one object a line, in the order things happened.
+
+The first line says what the file is:
+
+```json
+{"format":"open-tests/biofeedback-sensor-check-log","formatVersion":1,"openedAt":"2026-12-29T20:00:00.000Z","userAgent":"…","appVersion":"0.1.0"}
+```
+
+Every other line has a `type` and `t`, the time in milliseconds since
+`openedAt`:
+
+| `type` | When | What else it holds |
+|---|---|---|
+| `connecting` | a sensor was chosen, or is connected again | `name` |
+| `connected` | the sensor sends | `name`, `manufacturer`, `model`, `firmware`, `batteryPercent` (each `null` when the sensor does not say) |
+| `packet` | a packet arrived | `bytes`: the packet as it came, in capital hexadecimal pairs with a space between, readable or not |
+| `lost` | the connection was lost | |
+| `disconnected` | the person disconnected, or gave up waiting | |
+| `failed` | connecting did not work | `reason` |
+| `visibility` | the page was hidden or shown | `state`: `hidden` or `visible` |
+
+A packet is kept before anything is made of it, so the file can be read
+again by the rule of `open-tests-spec`, or by a later one. This is a file
+for checking a sensor, not the recording the platform will keep: that one
+will have a format of its own in `open-tests-spec`.
+
 ## What keeps other sites out
 
 A program that listens on your own computer can be reached by any website
@@ -162,3 +220,8 @@ reach it, it needs accounts.
   so a run never meets a server you have running.
 - A step names an element by its key in `selectors.json` and a text by its
   key in `locales`.
+- No test needs a sensor. `tests/helpers/installFakeStrap.js` is what a
+  browser's Bluetooth gives a page, made of plain objects: the unit tests
+  put it in `navigator.bluetooth` under Node, and the features hand it to
+  the page before the page's script runs, then play the strap (send a
+  packet, go out of reach, answer late).

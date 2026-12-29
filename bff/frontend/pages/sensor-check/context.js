@@ -1,0 +1,35 @@
+"use strict";
+
+const contextFactory = require("frontend/context_factory");
+const newTally = require("frontend/pages/sensor-check/src/features/newTally");
+
+//=====================
+// What the page of the sensor check knows.
+// - connectionState: idle, choosing, connecting, connected, lost, closed, failed
+// - device: the sensor the person chose (kept after its connection is lost,
+//   so that it can be connected again without choosing)
+// - lastParsed: the last packet that could be read
+// - log: everything that happened, in order, as the saved file holds it
+// - savedEntries: how much of the log is in a file the person saved
+// - attempt: the number of the last attempt to connect; an answer to an
+//   earlier one comes too late and is dropped
+//======================
+module.exports = contextFactory({
+    language: "",
+    texts: {},
+    appVersion: "",
+    openedAt: "",
+    browserReady: false,
+    browserState: null,
+    connectionState: "idle",
+    failure: null,
+    device: null,
+    connection: null,
+    facts: null,
+    lastParsed: null,
+    tally: newTally(),
+    connectionsLost: 0,
+    log: [],
+    savedEntries: 0,
+    attempt: 0
+});

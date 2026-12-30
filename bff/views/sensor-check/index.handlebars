@@ -51,5 +51,17 @@
     <p class="page-note">{{_t "sensor_log_note"}}</p>
   </section>
 
+  <section class="card" aria-labelledby="measures-heading">
+    <h2 id="measures-heading">{{_t "sensor_measures_heading"}}</h2>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "sensor_marked_label"}}</dt><dd id="measures-marked">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_sdnn_label"}}</dt><dd id="measures-sdnn">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_rmssd_label"}}</dt><dd id="measures-rmssd">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_pnn50_label"}}</dt><dd id="measures-pnn50">{{_t "sensor_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "sensor_measured_from_label"}}</dt><dd id="measures-from">{{_t "sensor_unknown"}}</dd></div>
+    </dl>
+    <p class="page-note" id="measures-note"></p>
+  </section>
+
   <p class="page-note">{{_t "sensor_note"}}</p>
 </main>

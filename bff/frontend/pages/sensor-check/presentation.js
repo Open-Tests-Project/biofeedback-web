@@ -12,6 +12,10 @@ const newTally = require("frontend/pages/sensor-check/src/features/newTally");
 const addPacketToTally = require("frontend/pages/sensor-check/src/features/addPacketToTally");
 const summarizeTally = require("frontend/pages/sensor-check/src/features/summarizeTally");
 const describeTally = require("frontend/pages/sensor-check/src/features/describeTally");
+const addPacketToRuns = require("frontend/pages/sensor-check/src/features/addPacketToRuns");
+const endRun = require("frontend/pages/sensor-check/src/features/endRun");
+const measureRuns = require("frontend/pages/sensor-check/src/features/measureRuns");
+const describeMeasures = require("frontend/pages/sensor-check/src/features/describeMeasures");
 const describeLive = require("frontend/pages/sensor-check/src/features/describeLive");
 const describeFacts = require("frontend/pages/sensor-check/src/features/describeFacts");
 const describeConnection = require("frontend/pages/sensor-check/src/features/describeConnection");
@@ -83,6 +87,17 @@ function render() {
     write("time_between", tally.between);
     write("per_packet", tally.perPacket);
     write("time_covered", tally.covered);
+
+    const measures = describeMeasures({
+        measured: measureRuns({ runs: context.runs, share: context.share }),
+        share: context.share
+    });
+    write("measures_marked", measures.marked);
+    write("measures_sdnn", measures.sdnn);
+    write("measures_rmssd", measures.rmssd);
+    write("measures_pnn50", measures.pnn50);
+    write("measures_from", measures.from);
+    write("measures_note", measures.note);
 }
 
 //=====================
@@ -94,6 +109,7 @@ function onPacket(packet) {
     context.log.push({ type: "packet", t: packet.receivedAt, bytes: bytesToHex(packet.bytes) });
     const parsed = parseHeartRatePacket(packet.bytes);
     addPacketToTally({ tally: context.tally, receivedAt: packet.receivedAt, parsed: parsed, hidden: document.hidden === true });
+    addPacketToRuns({ runs: context.runs, parsed: parsed });
     if (parsed.ok === true) {
         context.lastParsed = parsed;
     }
@@ -102,6 +118,9 @@ function onPacket(packet) {
 
 function onDisconnected(event) {
     context.log.push({ type: "lost", t: event.at });
+    // Beats went by that the page did not get: what comes after a
+    // connection made again is another run.
+    endRun(context.runs);
     context.connection = null;
     context.connectionState = "lost";
     context.connectionsLost += 1;
@@ -141,6 +160,7 @@ async function connect(device) {
             //======================
             if (device === null) {
                 context.tally = newTally();
+                context.runs = [];
                 context.lastParsed = null;
                 context.facts = null;
                 context.connectionsLost = 0;

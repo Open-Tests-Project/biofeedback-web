@@ -160,9 +160,8 @@ the page, not when the heart beat.
   `src/features/measureIntervals.js` follows it and is held to its cases.
   It takes the mean first and then each interval's distance from it: the
   shorter way, with the sum of the squares, gives wrong numbers in
-  JavaScript on long runs, and the cases show it. No page shows these
-  measures yet. They are meant for a run that has been through the next
-  rule.
+  JavaScript on long runs, and the cases show it. They are meant for a
+  run that has been through the next rule.
 - **Which of those times are faults of the sensor** is the same
   repository's rule too ("Intervals that are far from their neighbours"),
   decided on 30 December 2026: an interval is marked when it differs from
@@ -182,7 +181,19 @@ the page, not when the heart beat.
   across a fault, and pNN50 as that count over the number of differences
   and one more. With the four numbers it gives how many intervals,
   differences and runs they were taken from. A recording in one run gives
-  exactly what `measureIntervals` gives. No page calls either function yet.
+  exactly what `measureIntervals` gives.
+- **The sensor check shows those measures** for what came since
+  connecting. The page keeps the times between beats in runs, as sent
+  (`addPacketToRuns`): a run ends where the connection was lost and where
+  a packet could not be read (`endRun`), because the page cannot say that
+  no beat was left out there. Each run is judged by itself, an interval
+  against its neighbours in its own run, and what the marks leave of all
+  the runs is measured together (`measureRuns`). The share is in the
+  page's store, 25, the shared rule's own, until a study's protocol names
+  one. Everything is worked out again at every packet from the runs as
+  sent; nothing measured is kept, and the log is unchanged. A packet that
+  was lost inside a connection is not known to the page: no rule says yet
+  how it would be.
 - **The copies of the shared repository's files** are taken from one of
   its commits and never edited here. `shared.json` records the commit and
   the hash of each copy; `scripts/shared_files.py check` says whether they

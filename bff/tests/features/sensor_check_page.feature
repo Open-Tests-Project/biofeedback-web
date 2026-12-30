@@ -15,6 +15,9 @@ Feature: The sensor check shows what a heart-rate strap sends
     And "browser_notice" is not shown
     And "heart_rate" says the text "sensor_unknown"
     And "count_packets" says the text "sensor_count_value" with "value=0"
+    And "measures_marked" says the text "sensor_unknown"
+    And "measures_sdnn" says the text "sensor_unknown"
+    And "measures_note" says the text "sensor_measures_note" with "share=25"
 
   Scenario: A strap is connected and says what it is
     Given a strap is near
@@ -48,6 +51,66 @@ Feature: The sensor check shows what a heart-rate strap sends
     And "count_intervals" says the text "sensor_count_value" with "value=3"
     And "per_packet" says the text "sensor_per_packet_value" with "none=1, one=1, two=1, more=0"
     And "count_lost" says the text "sensor_count_value" with "value=0"
+
+  Scenario: The measures of the times between beats
+    Given a strap is near
+    When I open the sensor check
+    And I press "connect_button"
+    And the strap sends "10 3C 00 04"
+    Then "measures_marked" says the text "sensor_marked_value" with "marked=0, received=1, percent=0"
+    And "measures_sdnn" says the text "sensor_unknown"
+    And "measures_rmssd" says the text "sensor_unknown"
+    And "measures_pnn50" says the text "sensor_unknown"
+    When the strap sends "10 3C 34 04 00 04"
+    Then "measures_marked" says the text "sensor_marked_value" with "marked=0, received=3, percent=0"
+    And "measures_sdnn" says the text "sensor_ms_value" with "value=29.3"
+    And "measures_rmssd" says the text "sensor_ms_value" with "value=50.8"
+    And "measures_pnn50" says the text "sensor_percent_value" with "value=66.7"
+    And "measures_from" says the text "sensor_measured_from_value" with "intervals=3, differences=2, runs=1"
+
+  Scenario: A missed beat is marked and left out of the measures
+    Given a strap is near
+    When I open the sensor check
+    And I press "connect_button"
+    And the strap sends "10 3C 00 04 00 04 00 04 00 04 00 04"
+    And the strap sends "10 1E 00 08"
+    And the strap sends "10 3C 00 04 00 04 00 04 00 04 00 04"
+    Then "measures_marked" says the text "sensor_marked_value" with "marked=1, received=11, percent=9.1"
+    And "measures_sdnn" says the text "sensor_ms_value" with "value=0"
+    And "measures_rmssd" says the text "sensor_ms_value" with "value=0"
+    And "measures_pnn50" says the text "sensor_percent_value" with "value=0"
+    And "measures_from" says the text "sensor_measured_from_value" with "intervals=10, differences=8, runs=2"
+
+  Scenario: No difference is taken across a lost connection or a packet that cannot be read
+    Given a strap is near
+    When I open the sensor check
+    And I press "connect_button"
+    And the strap sends "10 3C E8 03 F2 03"
+    And the strap goes out of reach
+    And I press "reconnect_button"
+    Then "connection_status" says the text "sensor_state_connected" with "name=Polar H10 12345678"
+    When the strap sends "10 3C 4C 04 56 04"
+    Then "measures_sdnn" says the text "sensor_ms_value" with "value=56.7"
+    And "measures_rmssd" says the text "sensor_ms_value" with "value=9.8"
+    And "measures_pnn50" says the text "sensor_percent_value" with "value=0"
+    And "measures_from" says the text "sensor_measured_from_value" with "intervals=4, differences=2, runs=2"
+    When the strap sends "20 48"
+    And the strap sends "10 3C B0 04"
+    Then "measures_rmssd" says the text "sensor_ms_value" with "value=9.8"
+    And "measures_from" says the text "sensor_measured_from_value" with "intervals=5, differences=2, runs=3"
+
+  Scenario: Another strap starts the measures again
+    Given a strap is near
+    When I open the sensor check
+    And I press "connect_button"
+    And the strap sends "10 3C 00 04 34 04 00 04"
+    Then "measures_sdnn" says the text "sensor_ms_value" with "value=29.3"
+    When I press "disconnect_button"
+    Then "measures_sdnn" says the text "sensor_ms_value" with "value=29.3"
+    When I press "connect_button"
+    Then "connection_status" says the text "sensor_state_connected" with "name=Polar H10 12345678"
+    And "measures_marked" says the text "sensor_unknown"
+    And "measures_sdnn" says the text "sensor_unknown"
 
   Scenario: The connection is lost and made again
     Given a strap is near
@@ -145,6 +208,8 @@ Feature: The sensor check shows what a heart-rate strap sends
     And the strap sends "16 3E B4 03 C6 03"
     Then the page is in "it"
     And "last_intervals" says the text "sensor_intervals_value" with "values=925,8 · 943,4"
+    And "measures_rmssd" says the text "sensor_ms_value" with "value=17,6"
+    And "measures_marked" says the text "sensor_marked_value" with "marked=0, received=2, percent=0"
 
   Scenario: A large number is written as the page's language writes it
     Given a strap is near

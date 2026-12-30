@@ -21,5 +21,11 @@
   "count_lost": "#count-lost",
   "time_between": "#time-between",
   "per_packet": "#per-packet",
-  "time_covered": "#time-covered"
+  "time_covered": "#time-covered",
+  "measures_marked": "#measures-marked",
+  "measures_sdnn": "#measures-sdnn",
+  "measures_rmssd": "#measures-rmssd",
+  "measures_pnn50": "#measures-pnn50",
+  "measures_from": "#measures-from",
+  "measures_note": "#measures-note"
 }

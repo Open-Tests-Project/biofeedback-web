@@ -50,5 +50,16 @@
   "sensor_lost_label": "Collegamenti interrotti",
   "sensor_count_value": "{value}",
   "sensor_log_note": "Il registro contiene il nome della fascia e ogni pacchetto inviato, con il momento in cui è arrivato. È un file su questo computer e non va da nessuna parte se non lo invii tu.",
+  "sensor_measures_heading": "Misure dal collegamento",
+  "sensor_marked_label": "Tempi tra i battiti segnati come errori",
+  "sensor_marked_value": "{marked} su {received} ({percent} %)",
+  "sensor_sdnn_label": "SDNN",
+  "sensor_rmssd_label": "RMSSD",
+  "sensor_pnn50_label": "pNN50",
+  "sensor_ms_value": "{value} ms",
+  "sensor_percent_value": "{value} %",
+  "sensor_measured_from_label": "Calcolate su",
+  "sensor_measured_from_value": "tempi tra i battiti: {intervals} · differenze: {differences} · serie: {runs}",
+  "sensor_measures_note": "Un tempo tra due battiti è segnato quando differisce di più del {share} per cento dal valore centrale dei suoi cinque vicini. Un tempo segnato è lasciato fuori e niente è messo al suo posto. Nessuna differenza è calcolata attraverso un tempo segnato, un pacchetto non leggibile o un collegamento interrotto.",
   "sensor_note": "Questa pagina mostra che cosa invia un sensore. Non è un dispositivo medico: non usarla per cercare un problema al cuore."
 }

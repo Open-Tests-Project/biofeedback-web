@@ -54,6 +54,14 @@ happened ([its format](docs/architecture.md#the-log-of-a-sensor-check)).
 The log holds the strap's name, which on a Polar strap includes its serial
 number; it goes nowhere unless you send it.
 
+The last card shows three measures of the times between beats received
+since connecting: SDNN, RMSSD and pNN50, with how many of the times were
+marked as faults of the sensor and left out. They follow the project's
+rules (`docs/biofeedback-spec.md`), with the rule's own share of 25
+percent. They are there to see the rules at work on a real strap; the page
+says nothing on what a number means, and the measures are not in the log,
+which holds the packets they can be worked out from again.
+
 Both programs listen on this computer only (`127.0.0.1`), the pages on port
 4300 and the API on 4310. To change that, copy `.env.example` to `.env` in
 `api/` or `bff/` and edit it.
@@ -127,8 +135,9 @@ tokens.
 Recording; a breathing pacer; protocols; exports; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
 part's own in the design tokens; the design tokens among the files
-`shared.json` records; a page that shows the three measures of a
-recording: the functions are there and nothing calls them yet.
+`shared.json` records; the share of the rule on faults named by a study's
+protocol (the sensor check uses the rule's own 25 percent); a rule on how
+a lost packet is known, so that a run can end there.
 
 ## Licence
 

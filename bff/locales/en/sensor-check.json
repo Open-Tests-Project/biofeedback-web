@@ -50,5 +50,16 @@
   "sensor_lost_label": "Connections lost",
   "sensor_count_value": "{value}",
   "sensor_log_note": "The log holds the strap's name and every packet it sent, with the time it arrived. It is a file on this computer and goes nowhere unless you send it.",
+  "sensor_measures_heading": "Measures since connecting",
+  "sensor_marked_label": "Times between beats marked as faults",
+  "sensor_marked_value": "{marked} of {received} ({percent} %)",
+  "sensor_sdnn_label": "SDNN",
+  "sensor_rmssd_label": "RMSSD",
+  "sensor_pnn50_label": "pNN50",
+  "sensor_ms_value": "{value} ms",
+  "sensor_percent_value": "{value} %",
+  "sensor_measured_from_label": "Taken from",
+  "sensor_measured_from_value": "times between beats: {intervals} · differences: {differences} · runs: {runs}",
+  "sensor_measures_note": "A time between two beats is marked when it differs by more than {share} percent from the middle of its five neighbours. A marked time is left out and nothing is put in its place. No difference is taken across it, across a packet that could not be read, or across a lost connection.",
   "sensor_note": "This page shows what a sensor sends. It is not a medical device: do not use it to check for a heart problem."
 }

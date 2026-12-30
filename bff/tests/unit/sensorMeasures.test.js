@@ -1,0 +1,240 @@
+"use strict";
+
+// The measures the sensor check shows: how the times between beats are
+// kept in runs as packets come, what the two shared rules make of them one
+// after the other, and what the page says of it. No browser is needed.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const process = require("node:process");
+
+const parseHeartRatePacket = require("frontend/src/features/parseHeartRatePacket");
+const markIntervals = require("frontend/src/features/markIntervals");
+const measureIntervals = require("frontend/src/features/measureIntervals");
+const addPacketToRuns = require("frontend/pages/sensor-check/src/features/addPacketToRuns");
+const endRun = require("frontend/pages/sensor-check/src/features/endRun");
+const measureRuns = require("frontend/pages/sensor-check/src/features/measureRuns");
+const describeMeasures = require("frontend/pages/sensor-check/src/features/describeMeasures");
+const context = require("frontend/pages/sensor-check/context");
+
+const shared = path.resolve(process.cwd(), "tests", "shared");
+const markCases = JSON.parse(fs.readFileSync(path.resolve(shared, "interval-mark-cases.json"), "utf8")).cases;
+const recordingCases = JSON.parse(fs.readFileSync(path.resolve(shared, "recording-measure-cases.json"), "utf8")).cases;
+
+// The runs after packets given as bytes; "break" ends the run, as a lost
+// connection does.
+function runsOf(packets) {
+    const runs = [];
+    for (const one of packets) {
+        if (one === "break") {
+            endRun(runs);
+        } else {
+            addPacketToRuns({ runs: runs, parsed: parseHeartRatePacket(one) });
+        }
+    }
+    return runs;
+}
+
+const UNKNOWN = { textKey: "sensor_unknown", values: {} };
+
+test("the times between beats are kept as sent, one run while nothing is left out", function () {
+    const runs = runsOf([
+        [0x10, 60, 0x00, 0x04],                 // 1024
+        [0x10, 60],                             // no beat in this packet
+        [0x00, 60],                             // no interval announced
+        [0x10, 60, 0x34, 0x04, 0x00, 0x04],     // 1076 and 1024, the older first
+        [0x16, 60, 0xDE, 0x03]                  // 990, with the contact flags set
+    ]);
+    assert.deepEqual(runs, [[1024, 1076, 1024, 990]]);
+});
+
+test("a packet that cannot be read, and a lost connection, end the run", function () {
+    assert.deepEqual(runsOf([
+        [0x10, 60, 0x00, 0x04],
+        [0x20, 72],                             // not readable
+        [0x10, 60, 0x34, 0x04],
+        "break",
+        [0x10, 60, 0xDE, 0x03]
+    ]), [[1024], [1076], [990]]);
+});
+
+test("a run is not ended twice, and nothing is ended before the first beat", function () {
+    assert.deepEqual(runsOf(["break", [0x20, 72], "break"]), []);
+    assert.deepEqual(runsOf([[0x10, 60, 0x00, 0x04], "break", [0x20, 72], "break", [], "break"]), [[1024], []]);
+    assert.deepEqual(runsOf([[0x10, 60, 0x00, 0x04], "break", "break", [0x10, 60, 0x00, 0x04]]), [[1024], [1024]]);
+    // A packet with no beat neither ends a run nor starts one.
+    assert.deepEqual(runsOf([[0x10, 60], [0x00, 60]]), []);
+    assert.deepEqual(runsOf([[0x10, 60], [0x10, 60, 0x00, 0x04], [0x10, 60], [0x10, 60, 0x00, 0x04]]), [[1024, 1024]]);
+});
+
+test("adding and ending give back the runs they were given", function () {
+    const runs = [];
+    assert.equal(addPacketToRuns({ runs: runs, parsed: parseHeartRatePacket([0x10, 60, 0x00, 0x04]) }), runs);
+    assert.equal(addPacketToRuns({ runs: runs, parsed: parseHeartRatePacket([0x20, 72]) }), runs);
+    assert.equal(endRun(runs), runs);
+});
+
+test("nothing received gives no measure, which is not a measure of 0", function () {
+    for (const runs of [[], [[]], [[], []]]) {
+        assert.deepEqual(measureRuns({ runs: runs, share: 25 }), {
+            ok: true, received: 0, markedCount: 0, markedPercent: null,
+            measures: { sdnnMs: null, rmssdMs: null, differencesOver50: 0, pnn50: null, intervals: 0, differences: 0, runs: 0 }
+        });
+    }
+});
+
+test("a missed beat among steady ones is marked and left out, and nothing is taken across it", function () {
+    const steady = [1024, 1024, 1024, 1024, 1024];
+    const measured = measureRuns({ runs: [steady.concat([2048], steady)], share: 25 });
+    assert.deepEqual(measured, {
+        ok: true, received: 11, markedCount: 1, markedPercent: 100 / 11,
+        measures: { sdnnMs: 0, rmssdMs: 0, differencesOver50: 0, pnn50: 0, intervals: 10, differences: 8, runs: 2 }
+    });
+});
+
+test("the marks of every run are counted, and what each leaves is measured together", function () {
+    const steady = [1024, 1024, 1024, 1024, 1024];
+    const measured = measureRuns({ runs: [steady.concat([2048], steady), steady.concat([512, 512], steady)], share: 25 });
+    assert.equal(measured.received, 23);
+    assert.equal(measured.markedCount, 3);
+    assert.equal(measured.markedPercent, 300 / 23);
+    assert.deepEqual(measured.measures, {
+        sdnnMs: 0, rmssdMs: 0, differencesOver50: 0, pnn50: 0, intervals: 20, differences: 16, runs: 4
+    });
+});
+
+test("an interval is judged against its own run, not against the run before", function () {
+    // Sent in one run, the last interval is twice the middle of its
+    // neighbours and is marked. After a lost connection it is a run of its
+    // own, and there is nothing to hold it against.
+    const together = measureRuns({ runs: [[1000, 1000, 1000, 1000, 2000]], share: 25 });
+    assert.equal(together.markedCount, 1);
+    assert.equal(together.measures.intervals, 4);
+    const apart = measureRuns({ runs: [[1000, 1000, 1000, 1000], [2000]], share: 25 });
+    assert.equal(apart.markedCount, 0);
+    assert.equal(apart.measures.intervals, 5);
+    assert.equal(apart.measures.runs, 2);
+    assert.equal(apart.measures.differences, 3);
+    assert.equal(apart.measures.rmssdMs, 0);
+    assert.ok(apart.measures.sdnnMs > 400);
+});
+
+test("one run with no fault gives what the rule for one run gives", function () {
+    const run = [1024, 1076, 1024, 990, 1010, 1060, 1001];
+    const measured = measureRuns({ runs: [run], share: 25 });
+    const alone = measureIntervals(run);
+    assert.equal(measured.markedCount, 0);
+    assert.equal(measured.markedPercent, 0);
+    for (const name of Object.keys(alone)) {
+        assert.equal(measured.measures[name], alone[name], name);
+    }
+});
+
+test("every shared run of intervals with marks: the counts are the shared repository's, with its share", function () {
+    for (const one of markCases) {
+        const share = one.share === undefined ? 25 : one.share;
+        const measured = measureRuns({ runs: [one.intervals], share: share });
+        assert.equal(measured.ok, true, one.name);
+        assert.equal(measured.received, one.intervals.length, one.name);
+        assert.equal(measured.markedCount, one.gives.markedCount, one.name);
+        assert.equal(measured.markedPercent, one.gives.markedPercent, one.name);
+        assert.equal(measured.measures.intervals, one.intervals.length - one.gives.markedCount, one.name);
+        assert.equal(measured.measures.runs, one.gives.runs.length, one.name);
+    }
+});
+
+test("every shared recording without a fault in it gives the shared repository's measures", function () {
+    // The runs of a shared recording, sent as the runs of a connection. A
+    // recording where the rule on faults would mark something is left to
+    // the test above: its measures are those of other runs.
+    let held = 0;
+    for (const one of recordingCases) {
+        const clean = one.runs.every(function noMark(run) {
+            return markIntervals(run, 25).markedCount === 0;
+        });
+        if (!clean) {
+            continue;
+        }
+        held += 1;
+        const measured = measureRuns({ runs: one.runs, share: 25 });
+        for (const name of ["differencesOver50", "intervals", "differences", "runs"]) {
+            assert.equal(measured.measures[name], one.gives[name], one.name + ", " + name);
+        }
+        for (const name of ["sdnnMs", "rmssdMs", "pnn50"]) {
+            const written = one.gives[name];
+            const found = measured.measures[name];
+            if (written === null || written === 0) {
+                assert.equal(found, written, one.name + ", " + name);
+            } else {
+                assert.ok(Math.abs(found - written) <= 1e-9 * Math.abs(written), one.name + ", " + name);
+            }
+        }
+    }
+    assert.ok(held >= 15, "only " + held + " recordings without a fault");
+});
+
+test("a share that is not one is refused, also when nothing was received", function () {
+    for (const share of [undefined, null, 0, -25, 25.5, "25", NaN]) {
+        assert.deepEqual(measureRuns({ runs: [], share: share }), { ok: false, reason: "share" });
+        assert.deepEqual(measureRuns({ runs: [[1024, 1024, 2048]], share: share }), { ok: false, reason: "share" });
+    }
+});
+
+test("the share changes what is marked", function () {
+    const runs = [[1000, 1000, 1000, 1200, 1000, 1000, 1000]];
+    assert.equal(measureRuns({ runs: runs, share: 25 }).markedCount, 0);
+    assert.equal(measureRuns({ runs: runs, share: 15 }).markedCount, 1);
+});
+
+test("measuring changes no run", function () {
+    const runs = [[1024, 1024, 1024, 2048, 1024, 1024, 1024], [], [990]];
+    measureRuns({ runs: runs, share: 25 });
+    assert.deepEqual(runs, [[1024, 1024, 1024, 2048, 1024, 1024, 1024], [], [990]]);
+});
+
+test("what the page says of the measures, rounded to a tenth", function () {
+    const lines = describeMeasures({ measured: measureRuns({ runs: [[1024, 1076, 1024]], share: 25 }), share: 25 });
+    assert.deepEqual(lines, {
+        marked: { textKey: "sensor_marked_value", values: { marked: 0, received: 3, percent: 0 } },
+        sdnn: { textKey: "sensor_ms_value", values: { value: 29.3 } },
+        rmssd: { textKey: "sensor_ms_value", values: { value: 50.8 } },
+        pnn50: { textKey: "sensor_percent_value", values: { value: 66.7 } },
+        from: { textKey: "sensor_measured_from_value", values: { intervals: 3, differences: 2, runs: 1 } },
+        note: { textKey: "sensor_measures_note", values: { share: 25 } }
+    });
+    const marked = describeMeasures({
+        measured: measureRuns({ runs: [[1024, 1024, 1024, 1024, 1024, 2048, 1024, 1024, 1024, 1024, 1024]], share: 20 }),
+        share: 20
+    });
+    assert.deepEqual(marked.marked, { textKey: "sensor_marked_value", values: { marked: 1, received: 11, percent: 9.1 } });
+    assert.deepEqual(marked.sdnn, { textKey: "sensor_ms_value", values: { value: 0 } });
+    assert.deepEqual(marked.from, { textKey: "sensor_measured_from_value", values: { intervals: 10, differences: 8, runs: 2 } });
+    assert.deepEqual(marked.note, { textKey: "sensor_measures_note", values: { share: 20 } });
+});
+
+test("a measure there is none of is shown as not known, never as zero", function () {
+    // Nothing received.
+    assert.deepEqual(describeMeasures({ measured: measureRuns({ runs: [], share: 25 }), share: 25 }), {
+        marked: UNKNOWN, sdnn: UNKNOWN, rmssd: UNKNOWN, pnn50: UNKNOWN, from: UNKNOWN,
+        note: { textKey: "sensor_measures_note", values: { share: 25 } }
+    });
+    // One interval: it is counted, and there is nothing to measure.
+    const one = describeMeasures({ measured: measureRuns({ runs: [[1024]], share: 25 }), share: 25 });
+    assert.deepEqual(one.marked, { textKey: "sensor_marked_value", values: { marked: 0, received: 1, percent: 0 } });
+    assert.deepEqual([one.sdnn, one.rmssd, one.pnn50], [UNKNOWN, UNKNOWN, UNKNOWN]);
+    assert.deepEqual(one.from, { textKey: "sensor_measured_from_value", values: { intervals: 1, differences: 0, runs: 1 } });
+    // Two runs of one interval: an SDNN and nothing else.
+    const two = describeMeasures({ measured: measureRuns({ runs: [[1000], [1100]], share: 25 }), share: 25 });
+    assert.deepEqual(two.sdnn, { textKey: "sensor_ms_value", values: { value: 69.1 } });
+    assert.deepEqual([two.rmssd, two.pnn50], [UNKNOWN, UNKNOWN]);
+    // A share that was refused.
+    const refused = describeMeasures({ measured: measureRuns({ runs: [[1024, 1076]], share: 0 }), share: 0 });
+    assert.deepEqual([refused.marked, refused.sdnn, refused.rmssd, refused.pnn50, refused.from], [UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN, UNKNOWN]);
+});
+
+test("the page marks with the shared rule's own share until a protocol names one", function () {
+    assert.equal(context.share, 25);
+    assert.deepEqual(context.runs, []);
+});

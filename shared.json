@@ -1,6 +1,6 @@
 {
   "repository": "open-tests-spec",
-  "commit": "5580f504c550b195b4b94ebeda4863a50fff9502",
+  "commit": "5593242f3e619a1748921e104ef7cfa055544b04",
   "files": [
     {
       "from": "scripts/shared_files.py",
@@ -10,7 +10,7 @@
     {
       "from": "biofeedback/spec.md",
       "to": "docs/biofeedback-spec.md",
-      "sha256": "0b5492e99c5e1747d2e6acdc513b9e3fac287156e78409816de1eaccae6ab723"
+      "sha256": "2d3cc4ccf9577070bfd78e854ed7623e44cf5d5c8472c919cbb38ced22479dd5"
     },
     {
       "from": "biofeedback/cases/heart-rate-packet-cases.json",

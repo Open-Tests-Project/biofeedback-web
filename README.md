@@ -103,14 +103,14 @@ tokens.
   (`design/open-tests.tokens.json`) and copied from its commit `eea3540`.
   It is not edited here.
 - The rules for a heart-rate sensor are the project's, made in
-  `open-tests-spec` (`biofeedback/`). Four of its files are copied here
+  `open-tests-spec` (`biofeedback/`). Five of its files are copied here
   from one commit, which `shared.json` records with the hash of each:
   the rules in words (`docs/biofeedback-spec.md`), the cases for reading a
-  heart-rate packet and for the three measures of the times between beats
-  (`bff/tests/shared/`), and the script that keeps the copies
-  (`scripts/shared_files.py`). None is edited here.
-  `bff/frontend/src/features/parseHeartRatePacket.js` and
-  `measureIntervals.js` are held to the cases.
+  heart-rate packet, for the three measures of the times between beats and
+  for the marks on the times that are faults (`bff/tests/shared/`), and the
+  script that keeps the copies (`scripts/shared_files.py`). None is edited
+  here. `bff/frontend/src/features/parseHeartRatePacket.js`,
+  `measureIntervals.js` and `markIntervals.js` are held to the cases.
 
   ```sh
   python3 scripts/shared_files.py check     # the copies are the recorded ones
@@ -126,7 +126,8 @@ Recording; a breathing pacer; protocols; exports; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
 part's own in the design tokens; the design tokens among the files
 `shared.json` records; a page that shows the three measures, which waits
-for the rule that says which intervals are faults.
+for the rule that says how the runs left between two faults are put
+together.
 
 ## Licence
 

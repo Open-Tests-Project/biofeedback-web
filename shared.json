@@ -1,6 +1,6 @@
 {
   "repository": "open-tests-spec",
-  "commit": "6822d31822c5d02bbbb6127cb6b09e823d4aaa9e",
+  "commit": "c4e8281b81f7caca927877180c82a8ee0ebe3e33",
   "files": [
     {
       "from": "scripts/shared_files.py",
@@ -10,7 +10,7 @@
     {
       "from": "biofeedback/spec.md",
       "to": "docs/biofeedback-spec.md",
-      "sha256": "68eae63cc2d5472482ccb4fa25a37875a020178dcfb95eefa5d8b061cc60487c"
+      "sha256": "3d735adcfa1b6743cbb08f07ea3a2de9347a7c83ec1688514463d4c070ba2410"
     },
     {
       "from": "biofeedback/cases/heart-rate-packet-cases.json",
@@ -21,6 +21,11 @@
       "from": "biofeedback/cases/interval-measure-cases.json",
       "to": "bff/tests/shared/interval-measure-cases.json",
       "sha256": "96825e8ef7af096b089ae963bcd4729281c44561875ff219548ab1cad0b1b830"
+    },
+    {
+      "from": "biofeedback/cases/interval-mark-cases.json",
+      "to": "bff/tests/shared/interval-mark-cases.json",
+      "sha256": "f9edf2a0b6ee1c2535ad6ff58a0682d61c30d6b10c8b42990f6ab6b297ab794a"
     }
   ]
 }

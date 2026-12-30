@@ -161,8 +161,19 @@ the page, not when the heart beat.
   It takes the mean first and then each interval's distance from it: the
   shorter way, with the sum of the squares, gives wrong numbers in
   JavaScript on long runs, and the cases show it. No page shows these
-  measures yet. They are meant for a run from which the faults have been
-  taken, and that rule is not written.
+  measures yet. They are meant for a run that has been through the next
+  rule.
+- **Which of those times are faults of the sensor** is the same
+  repository's rule too ("Intervals that are far from their neighbours"),
+  decided on 30 December 2026: an interval is marked when it differs from
+  the middle of its five neighbours by more than a share of that middle.
+  `src/features/markIntervals.js` follows it and is held to its cases. It
+  gives the marks, how many they are, and the runs that are left between
+  them; it puts nothing in the place of a marked interval. The share is the
+  caller's to name: the rule's own is 25 percent, a study's protocol can
+  name another, and a call without one is refused. Everything is compared
+  in whole numbers. Nothing calls it yet: how the runs it leaves are put
+  together for the measures is not written in the shared repository.
 - **The copies of the shared repository's files** are taken from one of
   its commits and never edited here. `shared.json` records the commit and
   the hash of each copy; `scripts/shared_files.py check` says whether they

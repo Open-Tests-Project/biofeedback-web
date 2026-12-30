@@ -172,8 +172,17 @@ the page, not when the heart beat.
   them; it puts nothing in the place of a marked interval. The share is the
   caller's to name: the rule's own is 25 percent, a study's protocol can
   name another, and a call without one is refused. Everything is compared
-  in whole numbers. Nothing calls it yet: how the runs it leaves are put
-  together for the measures is not written in the shared repository.
+  in whole numbers.
+- **What a recording gives once the faults are left out** is the same
+  repository's rule again ("The measures of a recording in several runs"),
+  decided on 30 December 2026. `src/features/measureRecording.js` follows
+  it and is held to its cases. It takes the runs `markIntervals` leaves:
+  SDNN over the intervals of all of them together, RMSSD and the count of
+  differences over 50 ms from the differences inside each run and none
+  across a fault, and pNN50 as that count over the number of differences
+  and one more. With the four numbers it gives how many intervals,
+  differences and runs they were taken from. A recording in one run gives
+  exactly what `measureIntervals` gives. No page calls either function yet.
 - **The copies of the shared repository's files** are taken from one of
   its commits and never edited here. `shared.json` records the commit and
   the hash of each copy; `scripts/shared_files.py check` says whether they

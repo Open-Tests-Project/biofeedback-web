@@ -11,10 +11,11 @@ const path = require("node:path");
 const process = require("node:process");
 
 const leaveOutCloseMarks = require("frontend/src/features/leaveOutCloseMarks");
-const markIntervals = require("frontend/src/features/markIntervals");
+const markFarFromPace = require("frontend/src/features/markFarFromPace");
 
 const copy = path.resolve(process.cwd(), "tests", "shared", "close-mark-cases.json");
 const shared = JSON.parse(fs.readFileSync(copy, "utf8"));
+const paceCases = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "tests", "shared", "pace-mark-cases.json"), "utf8")).cases;
 const markCases = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "tests", "shared", "interval-mark-cases.json"), "utf8")).cases;
 
 const B = 1024;
@@ -25,7 +26,11 @@ function steady(count) {
 }
 
 function numbersOf(one) {
-    return [one.share === undefined ? 25 : one.share, one.nearerThan === undefined ? 7 : one.nearerThan];
+    return [
+        one.share === undefined ? 25 : one.share,
+        one.spreads === undefined ? 2 : one.spreads,
+        one.nearerThan === undefined ? 7 : one.nearerThan
+    ];
 }
 
 function assertGives(found, gives, where) {
@@ -45,35 +50,36 @@ function assertGives(found, gives, where) {
 
 test("every shared case gives what the shared repository says", function () {
     assert.equal(shared.format, "open-tests/close-mark-cases");
-    assert.equal(shared.formatVersion, 1);
-    assert.ok(shared.cases.length >= 30);
+    assert.equal(shared.formatVersion, 2);
+    assert.ok(shared.cases.length >= 36);
     for (const one of shared.cases) {
-        const [share, nearerThan] = numbersOf(one);
+        const [share, spreads, nearerThan] = numbersOf(one);
         // The same from a plain list and from the numbers of two bytes a
         // sensor's packet is made of.
-        assertGives(leaveOutCloseMarks(one.intervals, share, nearerThan), one.gives, one.name);
-        assertGives(leaveOutCloseMarks(Uint16Array.from(one.intervals), share, nearerThan), one.gives, one.name);
+        assertGives(leaveOutCloseMarks(one.intervals, share, spreads, nearerThan), one.gives, one.name);
+        assertGives(leaveOutCloseMarks(Uint16Array.from(one.intervals), share, spreads, nearerThan), one.gives, one.name);
     }
 });
 
-test("the marks are those of the rule on faults, and with the number 1 nothing else is left out", function () {
-    for (const one of markCases) {
+test("the marks are those of the two rules that mark, and with the number 1 nothing else is left out", function () {
+    for (const one of markCases.concat(paceCases, shared.cases)) {
         const share = one.share === undefined ? 25 : one.share;
-        const alone = markIntervals(one.intervals, share);
-        const found = leaveOutCloseMarks(one.intervals, share, 1);
+        const spreads = one.spreads === undefined ? 2 : one.spreads;
+        const alone = markFarFromPace(one.intervals, share, spreads);
+        const found = leaveOutCloseMarks(one.intervals, share, spreads, 1);
         assert.deepEqual(found.marked, alone.marked, one.name);
         assert.deepEqual(found.leftOut, alone.marked, one.name);
         assert.deepEqual(found.runs, alone.runs, one.name);
         assert.equal(found.leftOutCount, alone.markedCount, one.name);
         assert.equal(found.leftOutPercent, alone.markedPercent, one.name);
-        assert.deepEqual(leaveOutCloseMarks(one.intervals, share, 7).marked, alone.marked, one.name);
+        assert.deepEqual(leaveOutCloseMarks(one.intervals, share, spreads, 7).marked, alone.marked, one.name);
     }
 });
 
 test("a run read backwards gives the same, backwards", function () {
     for (const one of shared.cases) {
-        const [share, nearerThan] = numbersOf(one);
-        const found = leaveOutCloseMarks(one.intervals.slice().reverse(), share, nearerThan);
+        const [share, spreads, nearerThan] = numbersOf(one);
+        const found = leaveOutCloseMarks(one.intervals.slice().reverse(), share, spreads, nearerThan);
         assert.deepEqual(found.leftOut, one.gives.leftOut.slice().reverse(), one.name);
         assert.deepEqual(found.runs, one.gives.runs.slice().reverse().map(function backwards(run) {
             return run.slice().reverse();
@@ -83,8 +89,8 @@ test("a run read backwards gives the same, backwards", function () {
 
 test("every interval is left out or in one run, a mark is always left out, and nothing outside the marks is", function () {
     for (const one of shared.cases) {
-        const [share, nearerThan] = numbersOf(one);
-        const found = leaveOutCloseMarks(one.intervals, share, nearerThan);
+        const [share, spreads, nearerThan] = numbersOf(one);
+        const found = leaveOutCloseMarks(one.intervals, share, spreads, nearerThan);
         const kept = one.intervals.filter(function isKept(interval, place) {
             return !found.leftOut[place];
         });
@@ -108,7 +114,7 @@ test("exactly at the number: one fewer between two marks is left out, as many is
                 continue;
             }
             const run = steady(5).concat([M], steady(between), [M], steady(5));
-            const found = leaveOutCloseMarks(run, 25, nearerThan);
+            const found = leaveOutCloseMarks(run, 25, 2, nearerThan);
             assert.equal(found.markedCount, 2, nearerThan + ", " + between);
             assert.equal(found.leftOutCount, between < nearerThan ? between + 2 : 2, nearerThan + ", " + between);
             assert.equal(found.runs.length, between < nearerThan ? 2 : 3, nearerThan + ", " + between);
@@ -116,21 +122,33 @@ test("exactly at the number: one fewer between two marks is left out, as many is
     }
 });
 
-test("a number or a share that is not one is refused, and a missing one is not taken for the rule's own", function () {
+test("a number, a share or spreads that are not ones are refused, and a missing one is not taken for the rule's own", function () {
     const run = steady(5).concat([M, B, M], steady(5));
     for (const nearerThan of [undefined, null, 0, -7, 6.5, "7", NaN, Infinity]) {
-        assert.deepEqual(leaveOutCloseMarks(run, 25, nearerThan), { ok: false, reason: "nearer-than" });
+        assert.deepEqual(leaveOutCloseMarks(run, 25, 2, nearerThan), { ok: false, reason: "nearer-than" });
     }
     for (const share of [undefined, null, 0, 25.5, "25"]) {
-        assert.deepEqual(leaveOutCloseMarks(run, share, 7), { ok: false, reason: "share" });
+        assert.deepEqual(leaveOutCloseMarks(run, share, 2, 7), { ok: false, reason: "share" });
     }
-    assert.deepEqual(leaveOutCloseMarks([], 25, undefined), { ok: false, reason: "nearer-than" });
+    for (const spreads of [undefined, null, 0, -2, 1.5, "2", NaN, Infinity]) {
+        assert.deepEqual(leaveOutCloseMarks(run, 25, spreads, 7), { ok: false, reason: "spreads" });
+    }
+    assert.deepEqual(leaveOutCloseMarks([], 25, 2, undefined), { ok: false, reason: "nearer-than" });
+    // Where several are wrong, the first in the order share, spreads,
+    // number is the one named, as in the shared repository's reference.
+    assert.deepEqual(leaveOutCloseMarks(run, 0, 0, 0), { ok: false, reason: "share" });
+    assert.deepEqual(leaveOutCloseMarks(run, 25, 0, 0), { ok: false, reason: "spreads" });
+    assert.deepEqual(leaveOutCloseMarks(run, 0, 2, 0), { ok: false, reason: "share" });
+    // The three numbers are not taken one for another: 25, 2, 7 in their places.
+    const three = steady(20).concat([512, 405, 442], steady(4), [M], steady(20));
+    assert.equal(leaveOutCloseMarks(three, 25, 2, 7).leftOutCount, 8);
+    assert.equal(leaveOutCloseMarks(three, 25, 2, 4).leftOutCount, 4);
 });
 
 test("the run and its marks are not changed", function () {
     const run = steady(5).concat([M, B, M], steady(5));
     const before = run.slice();
-    const found = leaveOutCloseMarks(run, 25, 7);
+    const found = leaveOutCloseMarks(run, 25, 2, 7);
     assert.deepEqual(run, before);
     // The marks given back are not the list of what is left out.
     assert.notEqual(found.marked, found.leftOut);
@@ -146,7 +164,7 @@ test("a hundred thousand intervals with a pair of close marks every thousand", f
         run[at] = M;
         run[at + 5] = M;
     }
-    const found = leaveOutCloseMarks(run, 25, 7);
+    const found = leaveOutCloseMarks(run, 25, 2, 7);
     assert.equal(found.markedCount, 200);
     assert.equal(found.leftOutCount, 600);
     assert.equal(found.leftOutPercent, 0.6);

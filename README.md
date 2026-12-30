@@ -56,10 +56,11 @@ number; it goes nowhere unless you send it.
 
 The last card shows three measures of the times between beats received
 since connecting: SDNN, RMSSD and pNN50, with how many of the times were
-marked as faults of the sensor, and how many were left out in all, with
-those between two marks that are close. They follow the project's rules
-(`docs/biofeedback-spec.md`), with the rules' own share of 25 percent and
-number of 7 times. They are there to see the rules at work on a real strap; the page
+marked as faults of the sensor, by their neighbours or by the pace around
+them, and how many were left out in all, with those between two marks
+that are close. They follow the project's rules
+(`docs/biofeedback-spec.md`), with the rules' own share of 25 percent, 2
+spreads and number of 7 times. They are there to see the rules at work on a real strap; the page
 says nothing on what a number means, and the measures are not in the log,
 which holds the packets they can be worked out from again.
 
@@ -116,13 +117,14 @@ tokens.
   from one commit, which `shared.json` records with the hash of each:
   the rules in words (`docs/biofeedback-spec.md`), the cases for reading a
   heart-rate packet, for the three measures of the times between beats,
-  for the marks on the times that are faults, for what is left out between
-  marks that are close and for the measures of a recording once those are
-  left out (`bff/tests/shared/`), and the script
+  for the marks on the times that are faults, for those far from the pace
+  around them, for what is left out between marks that are close and for
+  the measures of a recording once those are left out
+  (`bff/tests/shared/`), and the script
   that keeps the copies (`scripts/shared_files.py`). None is edited here.
   `bff/frontend/src/features/parseHeartRatePacket.js`,
-  `measureIntervals.js`, `markIntervals.js`, `leaveOutCloseMarks.js` and
-  `measureRecording.js` are held to the cases.
+  `measureIntervals.js`, `markIntervals.js`, `markFarFromPace.js`,
+  `leaveOutCloseMarks.js` and `measureRecording.js` are held to the cases.
 
   ```sh
   python3 scripts/shared_files.py check     # the copies are the recorded ones
@@ -137,9 +139,9 @@ tokens.
 Recording; a breathing pacer; protocols; exports; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
 part's own in the design tokens; the design tokens among the files
-`shared.json` records; the share of the rule on faults and the number of
-the rule on close marks named by a study's protocol (the sensor check uses
-the rules' own 25 percent and 7); a rule on how
+`shared.json` records; the share, the spreads and the number of the rules
+on faults named by a study's protocol (the sensor check uses the rules'
+own 25 percent, 2 and 7); a rule on how
 a lost packet is known, so that a run can end there.
 
 ## Licence

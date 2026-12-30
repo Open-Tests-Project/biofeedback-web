@@ -1,6 +1,6 @@
 "use strict";
 
-const markIntervals = require("frontend/src/features/markIntervals");
+const markFarFromPace = require("frontend/src/features/markFarFromPace");
 
 /**
  * Feature: what is left out of a run of times between heartbeats: the
@@ -10,35 +10,41 @@ const markIntervals = require("frontend/src/features/markIntervals");
  * copy), and this function is held to that repository's cases
  * (tests/shared/close-mark-cases.json). Pure: the run is not changed.
  *
- * Where a strap loses the skin, several faults come in a row and the rule
- * on faults cannot be trusted on what lies among them: some faults are not
+ * Where a strap loses the skin, several faults come in a row and the rules
+ * that mark cannot be trusted on what lies among them: some faults are not
  * marked. Such a place shows by its marks being close. Where two marked
  * intervals have fewer than `nearerThan` intervals between them that are
- * not marked, those between are left out as well. The marks stay what
- * they were; an interval left out in this way is not a mark and brings no
- * other with it.
+ * not marked, those between are left out as well. The marks are those of
+ * the rule on faults and of the rule on the pace (markFarFromPace), and
+ * stay what they were; an interval left out in this way is not a mark and
+ * brings no other with it.
  *
- * Both numbers are the caller's to name. The rules' own are 25 percent and
- * 7 intervals; one that is missing is refused and not taken for those.
+ * The three numbers are the caller's to name. The rules' own are 25
+ * percent, 2 spreads and 7 intervals; one that is missing is refused and
+ * not taken for those.
  *
  * @param {(Array<number>|Uint16Array)} intervals - The run as sent, the
  *   oldest first, each a whole number of 1/1024 of a second
  * @param {number} share - Percent of the middle, a whole number from 1
+ * @param {number} spreads - How many times the spread, in the rule on the
+ *   pace, a whole number from 1
  * @param {number} nearerThan - Intervals between two marks, a whole number
  *   from 1; with 1 nothing is left out between two marks
  * @returns {Object} { ok: true, marked, markedCount, leftOut, leftOutCount,
  *   leftOutPercent, runs }, or { ok: false, reason } with the reason
- *   "share" or "nearer-than"; leftOutPercent is null for a run of no
- *   interval, which is not the same as 0
+ *   "share", "spreads" or "nearer-than"; leftOutPercent is null for a run
+ *   of no interval, which is not the same as 0
  */
-module.exports = function leaveOutCloseMarksFeature(intervals, share, nearerThan) {
+module.exports = function leaveOutCloseMarksFeature(intervals, share, spreads, nearerThan) {
 
-    if (!Number.isInteger(nearerThan) || nearerThan < 1) {
-        return { ok: false, reason: "nearer-than" };
-    }
-    const judged = markIntervals(intervals, share);
+    // The share, then the spreads, then the number, as in the shared
+    // repository's reference.
+    const judged = markFarFromPace(intervals, share, spreads);
     if (judged.ok !== true) {
         return { ok: false, reason: judged.reason };
+    }
+    if (!Number.isInteger(nearerThan) || nearerThan < 1) {
+        return { ok: false, reason: "nearer-than" };
     }
 
     //=====================

@@ -8,6 +8,8 @@
  * @param {Object} inputs
  * @param {Object} inputs.measured - As measureRuns gives it
  * @param {number} inputs.share - The share the faults were marked with, in percent
+ * @param {number} inputs.spreads - How many times the spread an interval
+ *   has to be from the pace around it
  * @param {number} inputs.nearerThan - The number of intervals under which
  *   two marks are close
  * @returns {Object} Line name to { textKey, values }
@@ -16,7 +18,7 @@ module.exports = function describeMeasuresFeature(inputs) {
 
     const measured = inputs.measured;
     const unknown = { textKey: "sensor_unknown", values: {} };
-    const note = { textKey: "sensor_measures_note", values: { share: inputs.share, nearer: inputs.nearerThan } };
+    const note = { textKey: "sensor_measures_note", values: { share: inputs.share, spreads: inputs.spreads, nearer: inputs.nearerThan } };
 
     function tenth(value) {
         return Math.round(value * 10) / 10;

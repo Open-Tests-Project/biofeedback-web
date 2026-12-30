@@ -61,6 +61,6 @@
   "sensor_percent_value": "{value} %",
   "sensor_measured_from_label": "Taken from",
   "sensor_measured_from_value": "times between beats: {intervals} · differences: {differences} · runs: {runs}",
-  "sensor_measures_note": "A time between two beats is marked when it differs by more than {share} percent from the middle of its five neighbours. Where two marks have fewer than {nearer} times between them, those between are left out as well. Nothing is put in the place of a time that is left out, and no difference is taken across it, across a packet that could not be read, or across a lost connection.",
+  "sensor_measures_note": "A time between two beats is marked when it differs by more than {share} percent from the middle of its five neighbours, or by that much from the middle of its 21 neighbours and by more than {spreads} times how wide the middle half of its 91 neighbours is. Where two marks have fewer than {nearer} times between them, those between are left out as well. Nothing is put in the place of a time that is left out, and no difference is taken across it, across a packet that could not be read, or across a lost connection.",
   "sensor_note": "This page shows what a sensor sends. It is not a medical device: do not use it to check for a heart problem."
 }

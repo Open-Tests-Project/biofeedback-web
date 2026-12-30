@@ -61,6 +61,6 @@
   "sensor_percent_value": "{value} %",
   "sensor_measured_from_label": "Calcolate su",
   "sensor_measured_from_value": "tempi tra i battiti: {intervals} · differenze: {differences} · serie: {runs}",
-  "sensor_measures_note": "Un tempo tra due battiti è segnato quando differisce di più del {share} per cento dal valore centrale dei suoi cinque vicini. Dove tra due segni ci sono meno di {nearer} tempi, anche quelli in mezzo sono lasciati fuori. Niente è messo al posto di un tempo lasciato fuori, e nessuna differenza è calcolata attraverso di esso, un pacchetto non leggibile o un collegamento interrotto.",
+  "sensor_measures_note": "Un tempo tra due battiti è segnato quando differisce di più del {share} per cento dal valore centrale dei suoi cinque vicini, oppure di altrettanto dal valore centrale dei suoi 21 vicini e di più di {spreads} volte l'ampiezza della metà centrale dei suoi 91 vicini. Dove tra due segni ci sono meno di {nearer} tempi, anche quelli in mezzo sono lasciati fuori. Niente è messo al posto di un tempo lasciato fuori, e nessuna differenza è calcolata attraverso di esso, un pacchetto non leggibile o un collegamento interrotto.",
   "sensor_note": "Questa pagina mostra che cosa invia un sensore. Non è un dispositivo medico: non usarla per cercare un problema al cuore."
 }

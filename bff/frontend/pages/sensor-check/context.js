@@ -11,9 +11,11 @@ const newTally = require("frontend/pages/sensor-check/src/features/newTally");
 // - lastParsed: the last packet that could be read
 // - runs: the times between beats as sent, in runs: a run ends where the
 //   connection was lost or a packet could not be read
-// - share: the share the faults are marked with, in percent, and
-//   nearerThan: under how many intervals two marks are close. They are the
-//   shared rules' own; a study's protocol will name them when there is one
+// - share: the share the faults are marked with, in percent, spreads: how
+//   many times the spread an interval has to be from the pace around it,
+//   and nearerThan: under how many intervals two marks are close. They are
+//   the shared rules' own; a study's protocol will name them when there is
+//   one
 // - log: everything that happened, in order, as the saved file holds it
 // - savedEntries: how much of the log is in a file the person saved
 // - attempt: the number of the last attempt to connect; an answer to an
@@ -35,6 +37,7 @@ module.exports = contextFactory({
     tally: newTally(),
     runs: [],
     share: 25,
+    spreads: 2,
     nearerThan: 7,
     connectionsLost: 0,
     log: [],

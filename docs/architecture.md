@@ -172,6 +172,19 @@ the page, not when the heart beat.
   caller's to name: the rule's own is 25 percent, a study's protocol can
   name another, and a call without one is refused. Everything is compared
   in whole numbers.
+- **Which are far from the pace around them** is the same repository's
+  rule ("Intervals that are far from the pace around them"), decided on
+  30 December 2026 after the second trial on a strap: a strap off the
+  skin sends several faults alike in a row, and the rule above, which
+  holds an interval against five neighbours, sees none of them. An
+  interval is far from the pace when it differs from the middle of 21
+  neighbours by more than the share and by more than so many times the
+  spread of 91 neighbours; the spread keeps the rule from the real beats
+  of slow breathing. `src/features/markFarFromPace.js` follows it and is
+  held to its cases. It calls `markIntervals` and gives the marks of both
+  rules together, with which of them are this rule's. The spreads are the
+  caller's to name: the rule's own are 2, and a call without them is
+  refused.
 - **What else is left out where the marks are close** is the same
   repository's rule ("Intervals between two marks that are close"),
   decided on 30 December 2026 after the first trial on a strap: where a
@@ -179,8 +192,8 @@ the page, not when the heart beat.
   such a place shows by its marks being close. Where two marked intervals
   have fewer than a number of unmarked intervals between them, those
   between are left out as well. `src/features/leaveOutCloseMarks.js`
-  follows it and is held to its cases. It calls `markIntervals`, gives its
-  marks unchanged and beside them what is left out, how much, and the runs
+  follows it and is held to its cases. It calls `markFarFromPace`, gives
+  its marks unchanged and beside them what is left out, how much, and the runs
   that are left. The number is the caller's to name as the share is: the
   rule's own is 7, and a call without one is refused.
 - **What a recording gives once the faults are left out** is the same
@@ -202,9 +215,9 @@ the page, not when the heart beat.
   against its neighbours in its own run and two marks close only inside
   one run, and what is left of all the runs is measured together
   (`measureRuns`). The page says how many times were marked and, apart,
-  how many were left out. The share and the number are in the page's
-  store, 25 and 7, the shared rules' own, until a study's protocol names
-  them. Everything is worked out again at every packet from the runs as
+  how many were left out. The share, the spreads and the number are in
+  the page's store, 25, 2 and 7, the shared rules' own, until a study's
+  protocol names them. Everything is worked out again at every packet from the runs as
   sent; nothing measured is kept, and the log is unchanged. A packet that
   was lost inside a connection is not known to the page: no rule says yet
   how it would be.

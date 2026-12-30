@@ -18,7 +18,7 @@ Feature: The sensor check shows what a heart-rate strap sends
     And "measures_marked" says the text "sensor_unknown"
     And "measures_left_out" says the text "sensor_unknown"
     And "measures_sdnn" says the text "sensor_unknown"
-    And "measures_note" says the text "sensor_measures_note" with "share=25, nearer=7"
+    And "measures_note" says the text "sensor_measures_note" with "share=25, spreads=2, nearer=7"
 
   Scenario: A strap is connected and says what it is
     Given a strap is near
@@ -96,6 +96,20 @@ Feature: The sensor check shows what a heart-rate strap sends
     And "measures_left_out" says the text "sensor_marked_value" with "marked=5, received=15, percent=33.3"
     And "measures_sdnn" says the text "sensor_ms_value" with "value=0"
     And "measures_from" says the text "sensor_measured_from_value" with "intervals=10, differences=8, runs=2"
+
+  Scenario: A strap off the skin sends long times in a row, and they are marked
+    Given a strap is near
+    When I open the sensor check
+    And I press "connect_button"
+    And the strap sends "10 3C 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04"
+    And the strap sends "10 3C 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04"
+    And the strap sends "10 00 28 23 10 27 1C 25"
+    And the strap sends "10 3C 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04"
+    And the strap sends "10 3C 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04 00 04"
+    Then "measures_marked" says the text "sensor_marked_value" with "marked=3, received=43, percent=7"
+    And "measures_left_out" says the text "sensor_marked_value" with "marked=3, received=43, percent=7"
+    And "measures_sdnn" says the text "sensor_ms_value" with "value=0"
+    And "measures_from" says the text "sensor_measured_from_value" with "intervals=40, differences=38, runs=2"
 
   Scenario: Two marks are not close across a lost connection
     Given a strap is near

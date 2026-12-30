@@ -8,25 +8,28 @@ const measureRecording = require("frontend/src/features/measureRecording");
  * Pure: no run is changed.
  * The rules of the shared repository one after the other
  * (docs/biofeedback-spec.md): every run is judged as it was sent, each
- * interval against its neighbours in its own run; what lies between two
- * marks that are close is left out with them; and the runs that are left
- * of all of them are measured together.
+ * interval against its neighbours and against the pace around it in its
+ * own run; what lies between two marks that are close is left out with
+ * them; and the runs that are left of all of them are measured together.
  * @param {Object} inputs
  * @param {Array<Array<number>>} inputs.runs - The runs as sent
- * @param {number} inputs.share - The share of the rule on faults, in percent
+ * @param {number} inputs.share - The share of the two rules that mark, in
+ *   percent
+ * @param {number} inputs.spreads - How many times the spread, in the rule
+ *   on the pace
  * @param {number} inputs.nearerThan - The number of the rule on marks that
  *   are close, in intervals
  * @returns {Object} { ok: true, received, markedCount, markedPercent,
  *   leftOutCount, leftOutPercent, measures } with measures as
  *   measureRecording gives them, and the percentages null when nothing was
- *   received; or { ok: false, reason } when the share or the number is not
- *   one the rules take
+ *   received; or { ok: false, reason } when one of the three numbers is
+ *   not one the rules take
  */
 module.exports = function measureRunsFeature(inputs) {
 
-    // The two numbers are looked at before any run, so that one that is
+    // The three numbers are looked at before any run, so that one that is
     // not right is refused also when nothing was received yet.
-    const refused = leaveOutCloseMarks([], inputs.share, inputs.nearerThan);
+    const refused = leaveOutCloseMarks([], inputs.share, inputs.spreads, inputs.nearerThan);
     if (refused.ok !== true) {
         return { ok: false, reason: refused.reason };
     }
@@ -36,7 +39,7 @@ module.exports = function measureRunsFeature(inputs) {
     let leftOutCount = 0;
     const left = [];
     for (const run of inputs.runs) {
-        const judged = leaveOutCloseMarks(run, inputs.share, inputs.nearerThan);
+        const judged = leaveOutCloseMarks(run, inputs.share, inputs.spreads, inputs.nearerThan);
         received += run.length;
         markedCount += judged.markedCount;
         leftOutCount += judged.leftOutCount;

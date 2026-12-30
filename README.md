@@ -75,7 +75,7 @@ npm test
 |---|---|---|
 | The API's unit tests | `api/tests/unit` | the routes against their description, what is refused, what a failure writes |
 | The API's features | `api/tests/features` | the API asked over HTTP, as a program outside it does |
-| The pages' unit tests | `bff/tests/unit` | the server, the language of a page, the texts in every language, the browser-side rules, the reading of a heart-rate packet against the project's shared cases, the Bluetooth driver, the styles |
+| The pages' unit tests | `bff/tests/unit` | the server, the language of a page, the texts in every language, the browser-side rules, the reading of a heart-rate packet and the three measures of the times between beats against the project's shared cases, the Bluetooth driver, the styles |
 | The pages' features | `bff/tests/features` | the pages opened in a real Chrome, against the real API |
 
 No test needs a strap: the driver and the page are tried against a
@@ -102,20 +102,31 @@ tokens.
   [`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec)
   (`design/open-tests.tokens.json`) and copied from its commit `eea3540`.
   It is not edited here.
-- `bff/tests/shared/heart-rate-packet-cases.json` is the project's cases
-  for reading a heart-rate packet, made in `open-tests-spec`
-  (`biofeedback/cases`, with the rule in `biofeedback/spec.md`) and copied
-  from its commit `f19bec5`.
-  `bff/frontend/src/features/parseHeartRatePacket.js` is held to them. It is
-  not edited here; a test says when it differs from the one of an
-  `open-tests-spec` beside this repository.
+- The rules for a heart-rate sensor are the project's, made in
+  `open-tests-spec` (`biofeedback/`). Four of its files are copied here
+  from one commit, which `shared.json` records with the hash of each:
+  the rules in words (`docs/biofeedback-spec.md`), the cases for reading a
+  heart-rate packet and for the three measures of the times between beats
+  (`bff/tests/shared/`), and the script that keeps the copies
+  (`scripts/shared_files.py`). None is edited here.
+  `bff/frontend/src/features/parseHeartRatePacket.js` and
+  `measureIntervals.js` are held to the cases.
+
+  ```sh
+  python3 scripts/shared_files.py check     # the copies are the recorded ones
+  python3 scripts/shared_files.py update    # take them again from the shared repository
+  ```
+
+  A change to one of these files is made in `open-tests-spec` first and
+  brought here with `update`.
 
 ## Not done yet
 
 Recording; a breathing pacer; protocols; exports; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
-part's own in the design tokens; the copies from `open-tests-spec` taken at
-a recorded commit and checked as the apps do (`shared.json`).
+part's own in the design tokens; the design tokens among the files
+`shared.json` records; a page that shows the three measures, which waits
+for the rule that says which intervals are faults.
 
 ## Licence
 

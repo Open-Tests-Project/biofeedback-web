@@ -40,6 +40,8 @@ layer may do. These are the rules it does not make obvious.
 - A norm, a cut-off, a diagnosis or the name of a condition in a text of
   the platform. It is a research tool, and saying more would make it a
   medical device.
+- A change to a file `shared.json` names. It is made in `open-tests-spec`
+  and brought here with `python3 scripts/shared_files.py update`.
 - A commit or a push without the owner's word.
 
 ## Run
@@ -50,4 +52,5 @@ npm test                          # everything
 npm run test:unit                 # no browser needed
 npm run test --workspace api
 npm run test --workspace bff
+python3 scripts/shared_files.py check   # the copies from open-tests-spec
 ```

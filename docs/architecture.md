@@ -155,6 +155,18 @@ the page, not when the heart beat.
   cases (`tests/shared/`). A packet that cannot be read is refused whole,
   with the reason. The time between two beats is kept as sent, in 1/1024 of
   a second; milliseconds are worked out from it (`intervalToMs`), exactly.
+- **How much those times vary** is the same repository's rule as well
+  ("Three measures of a run of intervals"): SDNN, RMSSD and pNN50.
+  `src/features/measureIntervals.js` follows it and is held to its cases.
+  It takes the mean first and then each interval's distance from it: the
+  shorter way, with the sum of the squares, gives wrong numbers in
+  JavaScript on long runs, and the cases show it. No page shows these
+  measures yet. They are meant for a run from which the faults have been
+  taken, and that rule is not written.
+- **The copies of the shared repository's files** are taken from one of
+  its commits and never edited here. `shared.json` records the commit and
+  the hash of each copy; `scripts/shared_files.py check` says whether they
+  still match, and `update` takes them again.
 - **A person chooses the sensor**, in the browser's own list, after
   pressing a button; the page never sees a device that was not chosen. A
   sensor whose connection was lost can be connected again without the list.

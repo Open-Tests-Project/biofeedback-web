@@ -1,6 +1,7 @@
 # Runs every check of the repository on GitHub at every push and pull
-# request: the API's and the pages' unit tests, the API's features, and the
-# pages' features in the Chrome the runner comes with.
+# request: the copies of the shared repository's files, the API's and the
+# pages' unit tests, the API's features, and the pages' features in the
+# Chrome the runner comes with.
 name: Tests
 
 on:
@@ -30,12 +31,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          path: biofeedback-web
+          persist-credentials: false
+
+      # The shared repository with its whole history, next to this one, so
+      # that the copies are compared with the commit shared.json records.
+      - uses: actions/checkout@v7
+        with:
+          repository: Open-Tests-Project/open-tests-spec
+          path: open-tests-spec
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+          cache-dependency-path: biofeedback-web/package-lock.json
+
+      - name: The copies of the shared files
+        working-directory: biofeedback-web
+        run: python3 scripts/shared_files.py check
 
       - name: The versions used
         run: |
@@ -46,10 +62,13 @@ jobs:
       # Exactly the packages of package-lock.json, and none of their
       # install scripts.
       - name: The packages
+        working-directory: biofeedback-web
         run: npm ci --ignore-scripts
 
       - name: The API
+        working-directory: biofeedback-web
         run: npm run test --workspace api
 
       - name: The pages
+        working-directory: biofeedback-web
         run: npm run test --workspace bff

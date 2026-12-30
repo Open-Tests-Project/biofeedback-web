@@ -10,9 +10,9 @@ const process = require("node:process");
 
 const installFakeStrap = require(path.resolve(process.cwd(), "tests", "helpers", "installFakeStrap"));
 const bluetooth = require("frontend/drivers/bluetooth");
-const connectSensor = require("frontend/pages/sensor-check/src/services/connectSensor");
-const disconnectSensor = require("frontend/pages/sensor-check/src/services/disconnectSensor");
-const dropLateSensor = require("frontend/pages/sensor-check/src/services/dropLateSensor");
+const connectSensor = require("frontend/src/services/connectSensor");
+const disconnectSensor = require("frontend/src/services/disconnectSensor");
+const dropLateSensor = require("frontend/src/services/dropLateSensor");
 
 // What a connection passes on, kept in order.
 function listener() {

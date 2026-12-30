@@ -96,3 +96,40 @@ button:disabled {
   display: grid;
   gap: var(--gap);
 }
+
+/* What a page with a sensor shares: the way back, what can be pressed,
+   what the sensor says, and figures a line each. */
+
+.back { font-size: 0.875rem; }
+
+.controls { display: flex; flex-wrap: wrap; gap: calc(var(--gap) / 2); }
+
+.status[data-state="waiting"] { color: var(--interface-text-secondary); }
+.status[data-state="ok"] { color: var(--interface-positive); }
+.status[data-state="error"] { color: var(--interface-warning); }
+
+.notice {
+  color: var(--interface-warning);
+  border: 1px solid var(--interface-warning);
+  border-radius: var(--radius-card);
+  padding: var(--gap);
+}
+
+.lines { display: grid; }
+
+.line {
+  display: grid;
+  grid-template-columns: minmax(9rem, 2fr) 3fr;
+  gap: var(--gap);
+  padding: calc(var(--gap) * 0.6) 0;
+  border-top: 1px solid var(--interface-border);
+}
+
+.line dt { color: var(--interface-text-secondary); }
+
+/* Figures that change stay in place while they do. */
+.line dd { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+@media (max-width: 30rem) {
+  .line { grid-template-columns: 1fr; gap: calc(var(--gap) / 4); }
+}

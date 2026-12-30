@@ -13,9 +13,9 @@ const process = require("node:process");
 const parseHeartRatePacket = require("frontend/src/features/parseHeartRatePacket");
 const markIntervals = require("frontend/src/features/markIntervals");
 const measureIntervals = require("frontend/src/features/measureIntervals");
-const addPacketToRuns = require("frontend/pages/sensor-check/src/features/addPacketToRuns");
-const endRun = require("frontend/pages/sensor-check/src/features/endRun");
-const measureRuns = require("frontend/pages/sensor-check/src/features/measureRuns");
+const addPacketToRuns = require("frontend/src/features/addPacketToRuns");
+const endRun = require("frontend/src/features/endRun");
+const measureRuns = require("frontend/src/features/measureRuns");
 const describeMeasures = require("frontend/pages/sensor-check/src/features/describeMeasures");
 const context = require("frontend/pages/sensor-check/context");
 

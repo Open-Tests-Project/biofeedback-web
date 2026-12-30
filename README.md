@@ -64,6 +64,27 @@ spreads and number of 7 times. They are there to see the rules at work on a real
 says nothing on what a number means, and the measures are not in the log,
 which holds the packets they can be worked out from again.
 
+### Paced breathing
+
+<http://127.0.0.1:4300/paced-breathing> shows a circle that grows while
+you breathe in and shrinks while you breathe out: six breaths a minute,
+five seconds in and five out with no pause, for five minutes (decided on
+30 December 2026; a study's protocol will name its own). Connect a strap
+first and its beats are recorded meanwhile; the circle can also be
+followed without one.
+
+While the circle is shown the page shows nothing else: the word, the time
+left and **Stop**. No figure of the heart is shown then, because that
+would be feedback, and this page is the breathing without it. Afterwards
+it says how many breaths were shown and gives the three measures of the
+beats received meanwhile, with the faults left out by the project's rules.
+**Save the log** writes the pacer as it was set, the moment each breath
+in and out was shown, and every packet of the strap
+([its format](docs/architecture.md#the-log-of-a-paced-breathing)).
+
+Breathe gently and stop if you feel dizzy or unwell. The page is not a
+medical device and not a treatment.
+
 Both programs listen on this computer only (`127.0.0.1`), the pages on port
 4300 and the API on 4310. To change that, copy `.env.example` to `.env` in
 `api/` or `bff/` and edit it.

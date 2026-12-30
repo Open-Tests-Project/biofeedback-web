@@ -108,7 +108,8 @@ context_factory.js             the store of a page
 elements_registry_factory.js   a page's elements by name
 helpers.js                     results
 drivers/                       http.js (actions), browser.js (what the browser can do),
-                               bluetooth.js (a heart-rate sensor), download.js (a file to keep)
+                               bluetooth.js (a heart-rate sensor), download.js (a file to keep),
+                               screen.js (the screen kept on)
 utils/                         i18n.js
 style/                         tokens.css (from open-tests-spec), base.css
 src/services|features|jobs     what more than one page uses
@@ -207,6 +208,12 @@ the page, not when the heart beat.
   and one more. With the four numbers it gives how many intervals,
   differences and runs they were taken from. A recording in one run gives
   exactly what `measureIntervals` gives.
+- **What two pages do with a sensor is in `src/`**, not in a page: the
+  jobs and services that choose, connect, let go and drop a sensor
+  (`connectSensor`, `disconnectSensor`, `dropLateSensor`), the runs of
+  what it sent (`addPacketToRuns`, `endRun`) and their measures
+  (`measureRuns`). What a page says about its sensor is the page's own,
+  with its own texts.
 - **The sensor check shows those measures** for what came since
   connecting. The page keeps the times between beats in runs, as sent
   (`addPacketToRuns`): a run ends where the connection was lost and where
@@ -265,6 +272,69 @@ A packet is kept before anything is made of it, so the file can be read
 again by the rule of `open-tests-spec`, or by a later one. This is a file
 for checking a sensor, not the recording the platform will keep: that one
 will have a format of its own in `open-tests-spec`.
+
+### The paced breathing (`pages/paced-breathing`)
+
+A circle that grows while the person breathes in and shrinks while they
+breathe out. The page has three stages and shows one at a time: `setup`
+(the pace, what to know, the strap), `breathing` (the circle, the word,
+the time left and "Stop", and nothing else) and `done` (what was
+recorded).
+
+- **The pace was decided** on 30 December 2026: six breaths a minute,
+  five seconds in and five out with no pause, for five minutes. The
+  numbers are in the page's store (`inMs`, `outMs`, `totalMs`) until a
+  study's protocol names them.
+- **Where the circle is** at a moment is a rule (`pacerAt`): which breath,
+  in or out, and how wide. The width goes with the time in a straight
+  line, from the smallest (`smallestScale`, 0.3 of the full width) to the
+  full width and back. No easing is put on it, in the script or in the
+  style: an eased circle would look softer, and its times would then
+  depend on a curve that would have to be written down too.
+- **The time is the clock's, not the drawings'.** Each drawing reads
+  `performance.now()`, the clock the strap's packets are timed with, and
+  asks the rule where the circle is. A browser draws when it can, and a
+  hidden page is not drawn at all; a pacer that counted its drawings would
+  fall behind.
+- **No figure of the heart while the circle is shown.** A figure would be
+  feedback, and this page is the breathing without it, the condition a
+  study needs beside the one with feedback. The measures are said after.
+- **What is measured** is what the strap sent while the circle was shown,
+  by the same rules as on the sensor check (`measureRuns`). The first
+  packet after the start may still bring a beat from just before it.
+- **The screen is kept on** while the circle is shown (`drivers/screen.js`,
+  the browser's wake lock), where the browser can: a device nobody touches
+  for five minutes turns its screen off. A browser that cannot is no
+  reason to stop; the log says which it was.
+- **The circle can be followed without a strap**, and in a browser that
+  has no Bluetooth. What cannot be done is to start while a strap is half
+  connected.
+
+#### The log of a paced breathing
+
+`paced-breathing-<day>T<time>Z.jsonl`, JSON Lines as the log of the sensor
+check, with the same first line but for its `format`,
+`open-tests/biofeedback-paced-breathing-log`, and the same lines for the
+strap (`connecting`, `connected`, `packet`, `lost`, `disconnected`,
+`failed`) and for `visibility`. It has these lines of its own:
+
+| `type` | When | What else it holds |
+|---|---|---|
+| `pacer-started` | "Start" was pressed | `inMs`, `outMs`, `totalMs`; `shape` (`circle`), `motion` (`linear`), `smallestScale`; `strap`: whether one was connected |
+| `phase` | a breath in or a breath out was first drawn | `phase`: `in` or `out`; `breath`: its number, from 1 |
+| `screen` | the browser was asked to keep the screen on | `kept`: whether it does |
+| `pacer-ended` | the whole time was over, or "Stop" was pressed | `reason`: `finished` or `stopped` |
+
+A `phase` line has the time of the drawing that first showed it, so it
+says what the person could see, to within one drawing. A phase that was
+never drawn (the page was hidden while it went by) has no line: with the
+`visibility` lines, the file shows where the circle was not there to
+follow. The page does not measure breathing: the file says what was
+shown, not what the person did.
+
+This is a first format, kept in this repository. The file a study keeps
+of a session will have its format in `open-tests-spec`, and the pacer's
+settings will be part of the protocol's.
 
 ## What keeps other sites out
 

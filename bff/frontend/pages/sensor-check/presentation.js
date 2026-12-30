@@ -12,16 +12,16 @@ const newTally = require("frontend/pages/sensor-check/src/features/newTally");
 const addPacketToTally = require("frontend/pages/sensor-check/src/features/addPacketToTally");
 const summarizeTally = require("frontend/pages/sensor-check/src/features/summarizeTally");
 const describeTally = require("frontend/pages/sensor-check/src/features/describeTally");
-const addPacketToRuns = require("frontend/pages/sensor-check/src/features/addPacketToRuns");
-const endRun = require("frontend/pages/sensor-check/src/features/endRun");
-const measureRuns = require("frontend/pages/sensor-check/src/features/measureRuns");
+const addPacketToRuns = require("frontend/src/features/addPacketToRuns");
+const endRun = require("frontend/src/features/endRun");
+const measureRuns = require("frontend/src/features/measureRuns");
 const describeMeasures = require("frontend/pages/sensor-check/src/features/describeMeasures");
 const describeLive = require("frontend/pages/sensor-check/src/features/describeLive");
 const describeFacts = require("frontend/pages/sensor-check/src/features/describeFacts");
 const describeConnection = require("frontend/pages/sensor-check/src/features/describeConnection");
-const connectSensorService = require("frontend/pages/sensor-check/src/services/connectSensor");
-const disconnectSensorService = require("frontend/pages/sensor-check/src/services/disconnectSensor");
-const dropLateSensorService = require("frontend/pages/sensor-check/src/services/dropLateSensor");
+const connectSensorService = require("frontend/src/services/connectSensor");
+const disconnectSensorService = require("frontend/src/services/disconnectSensor");
+const dropLateSensorService = require("frontend/src/services/dropLateSensor");
 const saveLogService = require("frontend/pages/sensor-check/src/services/saveLog");
 
 //=====================

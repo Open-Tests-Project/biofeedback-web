@@ -2,7 +2,7 @@
 
 const helpers = require("frontend/helpers");
 const buildLog = require("frontend/pages/sensor-check/src/features/buildLog");
-const saveFileJob = require("frontend/pages/sensor-check/src/jobs/saveFile");
+const saveFileJob = require("frontend/src/jobs/saveFile");
 
 /**
  * Service: hands the log of the check to the person as a file. Never throws.

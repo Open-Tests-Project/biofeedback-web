@@ -1,9 +1,9 @@
 "use strict";
 
 const helpers = require("frontend/helpers");
-const closeSensorJob = require("frontend/pages/sensor-check/src/jobs/closeSensor");
-const forgetSensorJob = require("frontend/pages/sensor-check/src/jobs/forgetSensor");
-const decideLateSensor = require("frontend/pages/sensor-check/src/features/decideLateSensor");
+const closeSensorJob = require("frontend/src/jobs/closeSensor");
+const forgetSensorJob = require("frontend/src/jobs/forgetSensor");
+const decideLateSensor = require("frontend/src/features/decideLateSensor");
 
 /**
  * Service: drops a connection that was made after the person had given up

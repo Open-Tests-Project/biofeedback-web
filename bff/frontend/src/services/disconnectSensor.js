@@ -1,7 +1,7 @@
 "use strict";
 
 const helpers = require("frontend/helpers");
-const closeSensorJob = require("frontend/pages/sensor-check/src/jobs/closeSensor");
+const closeSensorJob = require("frontend/src/jobs/closeSensor");
 
 /**
  * Service: ends a connection because the person asked. Never throws.

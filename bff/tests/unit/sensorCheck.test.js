@@ -15,9 +15,9 @@ const describeTally = require("frontend/pages/sensor-check/src/features/describe
 const describeLive = require("frontend/pages/sensor-check/src/features/describeLive");
 const describeFacts = require("frontend/pages/sensor-check/src/features/describeFacts");
 const describeConnection = require("frontend/pages/sensor-check/src/features/describeConnection");
-const describeSensorFailure = require("frontend/pages/sensor-check/src/features/describeSensorFailure");
+const describeSensorFailure = require("frontend/src/features/describeSensorFailure");
 const buildLog = require("frontend/pages/sensor-check/src/features/buildLog");
-const decideLateSensor = require("frontend/pages/sensor-check/src/features/decideLateSensor");
+const decideLateSensor = require("frontend/src/features/decideLateSensor");
 
 function packet(bytes) {
     return parseHeartRatePacket(bytes);

@@ -24,6 +24,8 @@ function publicDir(manifest) {
         fs.writeFileSync(path.join(folder, "home_abc.css"), "/* style */");
         fs.writeFileSync(path.join(folder, "sensor-check_abc.js"), "// script");
         fs.writeFileSync(path.join(folder, "sensor-check_abc.css"), "/* style */");
+        fs.writeFileSync(path.join(folder, "paced-breathing_abc.js"), "// script");
+        fs.writeFileSync(path.join(folder, "paced-breathing_abc.css"), "/* style */");
     }
     return folder;
 }
@@ -33,7 +35,8 @@ function configWith(changes) {
         IS_PROD: false, HOST: "127.0.0.1", PORT: 0, API_URL: "http://127.0.0.1:1", ALLOWED_HOSTS: [],
         PUBLIC_DIR: publicDir({
             "home.js": "home_abc.js", "home.css": "home_abc.css",
-            "sensor-check.js": "sensor-check_abc.js", "sensor-check.css": "sensor-check_abc.css"
+            "sensor-check.js": "sensor-check_abc.js", "sensor-check.css": "sensor-check_abc.css",
+            "paced-breathing.js": "paced-breathing_abc.js", "paced-breathing.css": "paced-breathing_abc.css"
         })
     }, changes);
 }
@@ -106,6 +109,34 @@ test("the page of the sensor check is given with its own script, its texts and t
     assert.match(home.body, /<a id="sensor-check-link" href="\/sensor-check">Check a sensor<\/a>/);
     const italian = await server.inject({ method: "GET", url: "/sensor-check?lang=it", headers: local });
     assert.match(italian.body, /Collega una fascia/);
+    await server.close();
+});
+
+test("the page of the paced breathing is given with its own script and texts, and only the circle's stage hidden", async function () {
+    const server = await buildServer({ config: configWith({}) });
+    const page = await server.inject({ method: "GET", url: "/paced-breathing", headers: local });
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /<script src="\/public\/paced-breathing_abc\.js" defer><\/script>/);
+    assert.match(page.body, /<link rel="stylesheet" href="\/public\/paced-breathing_abc\.css">/);
+    assert.match(page.body, /<a href="\/">/);
+    assert.ok(!/\[[a-z_]+\]/.test(page.body));
+    // Nothing of the strap can be pressed, and nothing started, before the
+    // page's script has looked at the browser.
+    for (const id of ["connect-button", "disconnect-button", "start-button", "save-button"]) {
+        assert.match(page.body, new RegExp("<button type=\"button\" id=\"" + id + "\"[^>]* disabled>"), id);
+    }
+    // The page is read from the top: what to know, then the circle, then what was recorded.
+    assert.match(page.body, /<div class="stage" id="setup">/);
+    assert.match(page.body, /<div class="breathing" id="breathing" hidden>/);
+    assert.match(page.body, /<div class="stage" id="done" hidden>/);
+    const handed = JSON.parse(page.body.match(/<script type="application\/json" id="client-data">(.*)<\/script>/)[1]);
+    assert.equal(handed.appVersion, require(path.resolve(process.cwd(), "package.json")).version);
+    assert.equal(handed.texts.pacer_word_in, "Breathe in");
+    // The home page links to it.
+    const home = await server.inject({ method: "GET", url: "/", headers: local });
+    assert.match(home.body, /<a id="paced-breathing-link" href="\/paced-breathing">Paced breathing<\/a>/);
+    const italian = await server.inject({ method: "GET", url: "/paced-breathing?lang=it", headers: local });
+    assert.match(italian.body, /<h1>Respiro guidato<\/h1>/);
     await server.close();
 });
 

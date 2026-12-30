@@ -1,6 +1,6 @@
 "use strict";
 
-const endRun = require("frontend/pages/sensor-check/src/features/endRun");
+const endRun = require("frontend/src/features/endRun");
 
 /**
  * Feature: adds the intervals of one packet to the runs of a recording.

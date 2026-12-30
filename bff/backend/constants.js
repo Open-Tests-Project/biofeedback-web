@@ -9,6 +9,7 @@ module.exports = {
     PATHS: {
         HOME: "/",
         SENSOR_CHECK: "/sensor-check",
+        PACED_BREATHING: "/paced-breathing",
         ACTION: "/api/action/:action",
         PUBLIC: "/public/"
     },

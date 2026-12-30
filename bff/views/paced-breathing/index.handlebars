@@ -1,0 +1,72 @@
+<main class="page">
+  <header class="page-header" id="page-header">
+    <p class="back"><a href="{{links.home}}">{{_t "pacer_back"}}</a></p>
+    <h1>{{_t "pacer_title"}}</h1>
+    <p class="page-lead">{{_t "pacer_lead"}}</p>
+  </header>
+
+  <p class="notice" id="browser-notice" role="alert" hidden></p>
+
+  <div class="stage" id="setup">
+    <section class="card" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">{{_t "pacer_settings_heading"}}</h2>
+      <p id="settings"></p>
+    </section>
+
+    <section class="card" aria-labelledby="how-heading">
+      <h2 id="how-heading">{{_t "pacer_how_heading"}}</h2>
+      <ul class="how">
+        <li>{{_t "pacer_how_sit"}}</li>
+        <li>{{_t "pacer_how_follow"}}</li>
+        <li>{{_t "pacer_how_gently"}}</li>
+        <li>{{_t "pacer_how_stop"}}</li>
+        <li>{{_t "pacer_how_ask"}}</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="strap-heading">
+      <h2 id="strap-heading">{{_t "pacer_strap_heading"}}</h2>
+      <div class="controls">
+        <button type="button" id="connect-button" class="quiet" disabled>{{_t "pacer_connect"}}</button>
+        <button type="button" id="disconnect-button" class="quiet" disabled>{{_t "pacer_disconnect"}}</button>
+      </div>
+      <p class="status" id="strap-status" data-state="waiting" aria-live="polite">{{_t "pacer_strap_idle"}}</p>
+    </section>
+
+    <div class="controls">
+      <button type="button" id="start-button" class="main" disabled>{{_t "pacer_start"}}</button>
+    </div>
+  </div>
+
+  <div class="breathing" id="breathing" hidden>
+    <div class="ring"><div class="circle" id="circle" data-state="in"></div></div>
+    <p class="word" id="word" aria-live="polite"></p>
+    <p class="time-left" id="time-left"></p>
+    <p class="notice" id="breathing-notice" role="alert" hidden></p>
+    <button type="button" id="stop-button" class="quiet">{{_t "pacer_stop"}}</button>
+  </div>
+
+  <div class="stage" id="done" hidden>
+    <section class="card" aria-labelledby="done-heading">
+      <h2 id="done-heading">{{_t "pacer_done_heading"}}</h2>
+      <dl class="lines">
+        <div class="line"><dt>{{_t "pacer_ended_label"}}</dt><dd id="summary-ended">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_breaths_label"}}</dt><dd id="summary-breaths">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_received_label"}}</dt><dd id="summary-received">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_left_out_label"}}</dt><dd id="summary-left-out">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_sdnn_label"}}</dt><dd id="summary-sdnn">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_rmssd_label"}}</dt><dd id="summary-rmssd">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_pnn50_label"}}</dt><dd id="summary-pnn50">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_lost_label"}}</dt><dd id="summary-lost">{{_t "pacer_unknown"}}</dd></div>
+      </dl>
+      <div class="controls">
+        <button type="button" id="save-button" disabled>{{_t "pacer_save"}}</button>
+        <button type="button" id="again-button" class="quiet">{{_t "pacer_again"}}</button>
+      </div>
+      <p class="page-note">{{_t "pacer_done_note"}}</p>
+      <p class="page-note">{{_t "pacer_log_note"}}</p>
+    </section>
+  </div>
+
+  <p class="page-note" id="page-note">{{_t "pacer_note"}}</p>
+</main>

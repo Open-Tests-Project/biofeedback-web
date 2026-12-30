@@ -161,10 +161,11 @@ Given("a browser that has no Bluetooth", function noBluetooth() {
     this.strapOptions = { bluetooth: false };
 });
 
-When("I open the sensor check", async function openSensorCheck() {
-    this.pageName = "sensor-check";
-    await this.page.evaluateOnNewDocument(installFakeStrap, this.strapOptions);
-    await this.page.evaluateOnNewDocument(function keepSavedFiles() {
+// Opens a page that connects a strap, with the pretended one in place.
+async function openPageWithStrap(world, pageName) {
+    world.pageName = pageName;
+    await world.page.evaluateOnNewDocument(installFakeStrap, world.strapOptions);
+    await world.page.evaluateOnNewDocument(function keepSavedFiles() {
         window.__saved = [];
         const makeAddress = URL.createObjectURL;
         URL.createObjectURL = function createObjectURL(blob) {
@@ -184,16 +185,20 @@ When("I open the sensor check", async function openSensorCheck() {
             return click.call(this);
         };
     });
-    const response = await this.page.goto(this.pagesUrl + "/sensor-check", { waitUntil: "load" });
+    const response = await world.page.goto(world.pagesUrl + "/" + pageName, { waitUntil: "load" });
     assert.equal(response.status(), 200);
-    this.language = await this.page.evaluate(function readLanguage() {
+    world.language = await world.page.evaluate(function readLanguage() {
         return document.documentElement.lang;
     });
     // The page has looked at the browser: either a strap can be connected,
     // or the notice says why not.
-    await this.page.waitForFunction(function looked(buttonSelector, noticeSelector) {
+    await world.page.waitForFunction(function looked(buttonSelector, noticeSelector) {
         return document.querySelector(buttonSelector).disabled === false || document.querySelector(noticeSelector).hidden === false;
-    }, { timeout: 8000 }, selectorOf("sensor-check", "connect_button"), selectorOf("sensor-check", "browser_notice"));
+    }, { timeout: 8000 }, selectorOf(pageName, "connect_button"), selectorOf(pageName, "browser_notice"));
+}
+
+When("I open the sensor check", async function openSensorCheck() {
+    await openPageWithStrap(this, "sensor-check");
 });
 
 When("I press {string}", async function press(key) {
@@ -277,7 +282,7 @@ async function savedFile(page) {
 
 Then("a file is saved whose name starts with {string} and ends with {string}", async function fileSaved(start, end) {
     const file = await savedFile(this.page);
-    assert.match(file.name, /^sensor-check-\d{8}T\d{6}Z\.jsonl$/);
+    assert.match(file.name, /^[a-z]+-[a-z]+-\d{8}T\d{6}Z\.jsonl$/);
     assert.ok(file.name.startsWith(start) && file.name.endsWith(end), file.name);
 });
 
@@ -350,9 +355,113 @@ Then("leaving the page asks first", async function leavingAsks() {
     assert.equal(await asksBeforeLeaving(this.page), true);
 });
 
+Then("leaving the page does not ask before anything happened", async function leavingAtOnce() {
+    assert.equal(await asksBeforeLeaving(this.page), false);
+});
+
 Then("leaving the page does not ask", async function leavingDoesNotAsk() {
     await this.page.waitForFunction(function saved() {
         return window.__saved.length === 1;
     }, { timeout: 8000 });
     assert.equal(await asksBeforeLeaving(this.page), false);
+});
+
+//=====================
+// The paced breathing. Its clock is the scenario's: the circle is drawn
+// from the page's clock, a scenario cannot wait five minutes, and what it
+// looks at must not depend on how fast the computer is. The page is given
+// a clock that stands still and goes on only when a step says so, by as
+// much as it says. Nothing else is pretended: the browser draws when it
+// draws, and what the page shows is read from the page.
+//======================
+When("I open the paced breathing", async function openPacedBreathing() {
+    await this.page.evaluateOnNewDocument(function aClockThatIsMovedOn() {
+        const opened = performance.now();
+        window.__ahead = 0;
+        performance.now = function now() {
+            return opened + window.__ahead;
+        };
+    });
+    await openPageWithStrap(this, "paced-breathing");
+});
+
+When("{float} second(s) go(es) by", async function secondsGoBy(seconds) {
+    await this.page.evaluate(function moveOn(ms) {
+        window.__ahead += ms;
+    }, seconds * 1000);
+});
+
+Then("{string} is shown", async function isShown(key) {
+    const selector = selectorOf(this.pageName, key);
+    try {
+        await this.page.waitForFunction(function shown(wantedSelector) {
+            const element = document.querySelector(wantedSelector);
+            return element.hidden === false && getComputedStyle(element).display !== "none";
+        }, { timeout: 8000 }, selector);
+    } catch (error) {
+        assert.fail(selector + " is not shown");
+    }
+});
+
+Then("the circle is between {int} and {int} percent of its full width", async function circleWidth(from, to) {
+    const selector = selectorOf(this.pageName, "circle");
+    // What the page's script wrote, and what the browser made of it.
+    const read = await this.page.evaluate(function readWidth(wantedSelector) {
+        const circle = document.querySelector(wantedSelector);
+        return {
+            written: Number(circle.style.getPropertyValue("--scale")),
+            drawn: new DOMMatrixReadOnly(getComputedStyle(circle).transform).a
+        };
+    }, selector);
+    assert.ok(read.written * 100 >= from && read.written * 100 <= to, "written: " + read.written);
+    assert.ok(Math.abs(read.drawn - read.written) < 0.001, "drawn: " + read.drawn + ", written: " + read.written);
+});
+
+Then("the saved file has {int} line(s) of the type {string}", async function fileLinesOfType(count, type) {
+    const file = await savedFile(this.page);
+    assert.equal(file.lines.filter(function ofType(line) {
+        return line.type === type;
+    }).length, count);
+});
+
+Then("the saved file's line of the type {string} says {string}", async function fileLineSays(type, written) {
+    const file = await savedFile(this.page);
+    const lines = file.lines.filter(function ofType(line) {
+        return line.type === type;
+    });
+    assert.equal(lines.length, 1, type);
+    const wanted = valuesOf(written);
+    for (const name of Object.keys(wanted)) {
+        assert.equal(String(lines[0][name]), wanted[name], name);
+    }
+    assert.equal(typeof lines[0].t, "number");
+});
+
+Then("the saved file's phases are {string}", async function filePhases(written) {
+    const file = await savedFile(this.page);
+    const phases = file.lines.filter(function isPhase(line) {
+        return line.type === "phase";
+    });
+    assert.equal(phases.map(function said(line) {
+        return line.phase + " " + line.breath;
+    }).join(", "), written);
+    // Each phase is after the one before, and after the pacer was first started.
+    const started = file.lines.find(function isStart(line) {
+        return line.type === "pacer-started";
+    });
+    let last = started.t;
+    for (const phase of phases) {
+        assert.ok(phase.t >= last, "a phase goes back in time");
+        last = phase.t;
+    }
+});
+
+Then("the page shown is the paced breathing", async function shownPacedBreathing() {
+    await this.page.waitForFunction(function there() {
+        return location.pathname === "/paced-breathing" && document.querySelector("h1") !== null;
+    }, { timeout: 8000 });
+    const title = await this.page.evaluate(function readTitle() {
+        return document.querySelector("h1").textContent;
+    });
+    assert.equal(title, textOf("paced-breathing", this.language, "pacer_title"));
 });

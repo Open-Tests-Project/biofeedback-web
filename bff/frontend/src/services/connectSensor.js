@@ -1,10 +1,10 @@
 "use strict";
 
 const helpers = require("frontend/helpers");
-const requestSensorJob = require("frontend/pages/sensor-check/src/jobs/requestSensor");
-const openSensorJob = require("frontend/pages/sensor-check/src/jobs/openSensor");
-const readSensorFactsJob = require("frontend/pages/sensor-check/src/jobs/readSensorFacts");
-const describeSensorFailure = require("frontend/pages/sensor-check/src/features/describeSensorFailure");
+const requestSensorJob = require("frontend/src/jobs/requestSensor");
+const openSensorJob = require("frontend/src/jobs/openSensor");
+const readSensorFactsJob = require("frontend/src/jobs/readSensorFacts");
+const describeSensorFailure = require("frontend/src/features/describeSensorFailure");
 
 /**
  * Service: connects a heart-rate sensor. Never throws.

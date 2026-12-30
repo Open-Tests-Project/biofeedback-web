@@ -8,13 +8,15 @@
  * @param {Object} inputs
  * @param {Object} inputs.measured - As measureRuns gives it
  * @param {number} inputs.share - The share the faults were marked with, in percent
+ * @param {number} inputs.nearerThan - The number of intervals under which
+ *   two marks are close
  * @returns {Object} Line name to { textKey, values }
  */
 module.exports = function describeMeasuresFeature(inputs) {
 
     const measured = inputs.measured;
     const unknown = { textKey: "sensor_unknown", values: {} };
-    const note = { textKey: "sensor_measures_note", values: { share: inputs.share } };
+    const note = { textKey: "sensor_measures_note", values: { share: inputs.share, nearer: inputs.nearerThan } };
 
     function tenth(value) {
         return Math.round(value * 10) / 10;
@@ -24,13 +26,17 @@ module.exports = function describeMeasuresFeature(inputs) {
     }
 
     if (measured.ok !== true || measured.received === 0) {
-        return { marked: unknown, sdnn: unknown, rmssd: unknown, pnn50: unknown, from: unknown, note: note };
+        return { marked: unknown, leftOut: unknown, sdnn: unknown, rmssd: unknown, pnn50: unknown, from: unknown, note: note };
     }
 
     return {
         marked: {
             textKey: "sensor_marked_value",
             values: { marked: measured.markedCount, received: measured.received, percent: tenth(measured.markedPercent) }
+        },
+        leftOut: {
+            textKey: "sensor_marked_value",
+            values: { marked: measured.leftOutCount, received: measured.received, percent: tenth(measured.leftOutPercent) }
         },
         sdnn: line("sensor_ms_value", measured.measures.sdnnMs),
         rmssd: line("sensor_ms_value", measured.measures.rmssdMs),

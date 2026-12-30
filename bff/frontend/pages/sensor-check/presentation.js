@@ -89,10 +89,12 @@ function render() {
     write("time_covered", tally.covered);
 
     const measures = describeMeasures({
-        measured: measureRuns({ runs: context.runs, share: context.share }),
-        share: context.share
+        measured: measureRuns({ runs: context.runs, share: context.share, nearerThan: context.nearerThan }),
+        share: context.share,
+        nearerThan: context.nearerThan
     });
     write("measures_marked", measures.marked);
+    write("measures_left_out", measures.leftOut);
     write("measures_sdnn", measures.sdnn);
     write("measures_rmssd", measures.rmssd);
     write("measures_pnn50", measures.pnn50);

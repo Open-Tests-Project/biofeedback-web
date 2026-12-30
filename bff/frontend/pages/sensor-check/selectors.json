@@ -23,6 +23,7 @@
   "per_packet": "#per-packet",
   "time_covered": "#time-covered",
   "measures_marked": "#measures-marked",
+  "measures_left_out": "#measures-left-out",
   "measures_sdnn": "#measures-sdnn",
   "measures_rmssd": "#measures-rmssd",
   "measures_pnn50": "#measures-pnn50",

@@ -22,6 +22,7 @@
   "summary_sdnn": "#summary-sdnn",
   "summary_rmssd": "#summary-rmssd",
   "summary_pnn50": "#summary-pnn50",
+  "summary_clock": "#summary-clock",
   "summary_lost": "#summary-lost",
   "save_button": "#save-button",
   "again_button": "#again-button",

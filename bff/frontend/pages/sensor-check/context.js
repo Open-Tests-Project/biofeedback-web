@@ -11,6 +11,8 @@ const newTally = require("frontend/pages/sensor-check/src/features/newTally");
 // - lastParsed: the last packet that could be read
 // - runs: the times between beats as sent, in runs: a run ends where the
 //   connection was lost or a packet could not be read
+// - spans: the packets that hold a beat, connection by connection, with
+//   when each arrived: what the beats against the clock are taken from
 // - share: the share the faults are marked with, in percent, spreads: how
 //   many times the spread an interval has to be from the pace around it,
 //   and nearerThan: under how many intervals two marks are close. They are
@@ -36,6 +38,7 @@ module.exports = contextFactory({
     lastParsed: null,
     tally: newTally(),
     runs: [],
+    spans: [],
     share: 25,
     spreads: 2,
     nearerThan: 7,

@@ -211,8 +211,9 @@ the page, not when the heart beat.
 - **What two pages do with a sensor is in `src/`**, not in a page: the
   jobs and services that choose, connect, let go and drop a sensor
   (`connectSensor`, `disconnectSensor`, `dropLateSensor`), the runs of
-  what it sent (`addPacketToRuns`, `endRun`) and their measures
-  (`measureRuns`). What a page says about its sensor is the page's own,
+  what it sent (`addPacketToRuns`, `endRun`), their measures
+  (`measureRuns`) and the beats against the clock (`addPacketToSpans`,
+  `endSpan`, `beatsAgainstClock`). What a page says about its sensor is the page's own,
   with its own texts.
 - **The sensor check shows those measures** for what came since
   connecting. The page keeps the times between beats in runs, as sent
@@ -225,9 +226,19 @@ the page, not when the heart beat.
   how many were left out. The share, the spreads and the number are in
   the page's store, 25, 2 and 7, the shared rules' own, until a study's
   protocol names them. Everything is worked out again at every packet from the runs as
-  sent; nothing measured is kept, and the log is unchanged. A packet that
-  was lost inside a connection is not known to the page: no rule says yet
-  how it would be.
+  sent; nothing measured is kept, and the log is unchanged.
+- **A packet lost inside a connection is not looked for**, as the shared
+  repository decided (`docs/biofeedback-spec.md`, "The beats against the
+  clock"). The pages keep that rule's figure instead: how long the beats
+  add up to, against how long the clock says it was. Of every connection
+  the page keeps the packets that hold a beat, each with when it arrived
+  and what its intervals add up to (`addPacketToSpans`), and a lost
+  connection ends the span (`endSpan`): the clock runs from the first of
+  them to the last, the beats are those of all but the first, and the
+  connections are added up (`beatsAgainstClock`). The two are shown side
+  by side, with no word on how far apart they may be: with nothing lost
+  they differ by a second or so, one lost packet does not show, and many
+  do. The figure changes no measure and ends no run.
 - **The copies of the shared repository's files** are taken from one of
   its commits and never edited here. `shared.json` records the commit and
   the hash of each copy; `scripts/shared_files.py check` says whether they
@@ -302,6 +313,9 @@ recorded).
 - **What is measured** is what the strap sent while the circle was shown,
   by the same rules as on the sensor check (`measureRuns`). The first
   packet after the start may still bring a beat from just before it.
+  With the measures the page says how long those beats add up to against
+  the clock (`beatsAgainstClock`), from the first packet with a beat after
+  the start to the last before the end.
 - **The screen is kept on** while the circle is shown (`drivers/screen.js`,
   the browser's wake lock), where the browser can: a device nobody touches
   for five minutes turns its screen off. A browser that cannot is no

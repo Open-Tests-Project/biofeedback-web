@@ -6,6 +6,7 @@
  * eye and written in the page's language by the page.
  * @param {Object} inputs
  * @param {Object} inputs.summary - As summarizeTally gives it
+ * @param {Object} inputs.clock - As beatsAgainstClock gives it
  * @param {number} inputs.connectionsLost - How often the connection was lost
  * @returns {Object} Line name to { textKey, values }
  */
@@ -44,9 +45,9 @@ module.exports = function describeTallyFeature(inputs) {
                 two: summary.packetsByIntervals[2], more: summary.packetsByIntervals[3]
             }
         },
-        covered: summary.clockMs === null ? unknown : {
+        covered: inputs.clock.clockMs === null ? unknown : {
             textKey: "sensor_covered_value",
-            values: { beats: seconds(summary.beatsMs), clock: seconds(summary.clockMs) }
+            values: { beats: seconds(inputs.clock.beatsMs), clock: seconds(inputs.clock.clockMs) }
         }
     };
 };

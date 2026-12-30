@@ -217,7 +217,8 @@ test("what the page says once the breathing is over, and that an unknown figure 
     function said(runs, more) {
         return describeSummary(Object.assign({
             endedBy: "finished", breathsShown: 30, connectionsLost: 0,
-            measured: measureRuns({ runs: runs, share: 25, spreads: 2, nearerThan: 7 })
+            measured: measureRuns({ runs: runs, share: 25, spreads: 2, nearerThan: 7 }),
+            clock: { clockMs: null, beatsMs: null }
         }, more));
     }
 
@@ -226,9 +227,17 @@ test("what the page says once the breathing is over, and that an unknown figure 
         ended: { textKey: "pacer_ended_finished", values: {} },
         breaths: { textKey: "pacer_count_value", values: { value: 30 } },
         lost: { textKey: "pacer_count_value", values: { value: 0 } },
+        clock: unknown,
         received: { textKey: "pacer_count_value", values: { value: 0 } },
         leftOut: unknown, sdnn: unknown, rmssd: unknown, pnn50: unknown
     });
+    // The beats against the clock, to a tenth of a second, whatever the
+    // measures are; a clock of nothing is a figure, not an unknown one.
+    assert.deepEqual(said([], { clock: { clockMs: 299345.6, beatsMs: 298951.171875 } }).clock,
+        { textKey: "pacer_clock_value", values: { beats: 299, clock: 299.3 } });
+    assert.deepEqual(said([], { clock: { clockMs: 0, beatsMs: 1050 } }).clock,
+        { textKey: "pacer_clock_value", values: { beats: 1.1, clock: 0 } });
+    assert.deepEqual(said([[1024, 1024, 1024]], { clock: { clockMs: null, beatsMs: null } }).clock, unknown);
     assert.equal(said([], { endedBy: "stopped" }).ended.textKey, "pacer_ended_stopped");
     assert.equal(said([], { breathsShown: 3 }).breaths.values.value, 3);
     assert.equal(said([], { connectionsLost: 2 }).lost.values.value, 2);

@@ -41,6 +41,8 @@
   "pacer_sdnn_label": "SDNN",
   "pacer_rmssd_label": "RMSSD",
   "pacer_pnn50_label": "pNN50",
+  "pacer_clock_label": "Tempo a cui sommano i battiti",
+  "pacer_clock_value": "{beats} s su {clock} s di orologio",
   "pacer_lost_label": "Collegamenti interrotti",
   "pacer_ms_value": "{value} ms",
   "pacer_percent_value": "{value} %",

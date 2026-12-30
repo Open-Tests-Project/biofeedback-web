@@ -41,7 +41,7 @@ test("a new tally has nothing in it, and two do not share their lists", function
     assert.deepEqual(other.packetsByIntervals, [0, 0, 0, 0]);
     assert.deepEqual(summarizeTally(other), {
         packets: 0, refused: 0, packetsWhileHidden: 0, intervals: 0, packetsByIntervals: [0, 0, 0, 0],
-        gapMedianMs: null, gapShortestMs: null, gapLongestMs: null, beatsMs: null, clockMs: null
+        gapMedianMs: null, gapShortestMs: null, gapLongestMs: null
     });
 });
 
@@ -65,9 +65,6 @@ test("packets are counted by what they bring", function () {
     assert.equal(summary.gapShortestMs, 500);
     assert.equal(summary.gapLongestMs, 1500);
     assert.equal(summary.gapMedianMs, 1000);
-    // The beats after the first packet: 1000 + 0 + 1000 + 1000 = 3000 ms of 6000 on the clock.
-    assert.equal(summary.beatsMs, 3000);
-    assert.equal(summary.clockMs, 6000);
 });
 
 test("the middle of the times between packets, with an odd and an even count", function () {
@@ -80,16 +77,6 @@ test("the middle of the times between packets, with an odd and an even count", f
     assert.equal(summarizeTally(silent).gapLongestMs, 60000);
 });
 
-test("the beats add up exactly, also when no interval is a whole millisecond", function () {
-    const packets = [[0, [0x10, 60]]];
-    for (let number = 1; number <= 1000; number += 1) {
-        packets.push([number * 1000, [0x10, 60, 0x01, 0x04]]);   // 1025/1024 s each
-    }
-    const summary = summarizeTally(tallyOf(packets));
-    assert.equal(summary.beatsMs, 1000 * 1025 * 125 / 128);
-    assert.equal(summary.beatsMs, 1000976.5625);
-});
-
 test("summing up does not change the tally", function () {
     const tally = tallyOf([[30, [0, 72]], [10, [0, 72]], [20, [0, 72]]]);
     const before = JSON.stringify(tally);
@@ -98,20 +85,26 @@ test("summing up does not change the tally", function () {
 });
 
 test("what the page says of the figures, and that an unknown one is not shown as zero", function () {
-    const empty = describeTally({ summary: summarizeTally(newTally()), connectionsLost: 0 });
+    const noClock = { clockMs: null, beatsMs: null };
+    const empty = describeTally({ summary: summarizeTally(newTally()), connectionsLost: 0, clock: noClock });
     assert.deepEqual(empty.packets, { textKey: "sensor_count_value", values: { value: 0 } });
     for (const line of ["between", "perPacket", "covered"]) {
         assert.deepEqual(empty[line], { textKey: "sensor_unknown", values: {} }, line);
     }
-    const one = describeTally({ summary: summarizeTally(tallyOf([[0, [0x20, 72]]])), connectionsLost: 0 });
+    const one = describeTally({ summary: summarizeTally(tallyOf([[0, [0x20, 72]]])), connectionsLost: 0, clock: noClock });
     assert.deepEqual(one.perPacket, { textKey: "sensor_unknown", values: {} });
 
     const tally = tallyOf([[1000, [0x10, 72, 0x00, 0x04]], [2000.4, [0x10, 72, 0xB4, 0x03]], [3099.6, [0x10, 72]]]);
-    const said = describeTally({ summary: summarizeTally(tally), connectionsLost: 2 });
+    const said = describeTally({ summary: summarizeTally(tally), connectionsLost: 2, clock: { clockMs: 2099.6, beatsMs: 925.78125 } });
     assert.deepEqual(said.between, { textKey: "sensor_between_value", values: { median: 1050, shortest: 1000, longest: 1099 } });
     assert.deepEqual(said.perPacket, { textKey: "sensor_per_packet_value", values: { none: 1, one: 2, two: 0, more: 0 } });
-    // 948/1024 s = 925.78125 ms of beats in 2099.6 ms.
+    // The beats against the clock, to a tenth of a second; and a clock of
+    // nothing is a figure, not an unknown one.
     assert.deepEqual(said.covered, { textKey: "sensor_covered_value", values: { beats: 0.9, clock: 2.1 } });
+    assert.deepEqual(
+        describeTally({ summary: summarizeTally(tally), connectionsLost: 0, clock: { clockMs: 0, beatsMs: 500 } }).covered,
+        { textKey: "sensor_covered_value", values: { beats: 0.5, clock: 0 } }
+    );
     assert.deepEqual(said.lost, { textKey: "sensor_count_value", values: { value: 2 } });
     assert.deepEqual(said.intervals, { textKey: "sensor_count_value", values: { value: 2 } });
 });

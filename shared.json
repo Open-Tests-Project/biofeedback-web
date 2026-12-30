@@ -1,6 +1,6 @@
 {
   "repository": "open-tests-spec",
-  "commit": "9f282e3b07f47a11568b2590460c530e8f5afffb",
+  "commit": "f220ecc91c1d35e30cd97966672387acb9c8d219",
   "files": [
     {
       "from": "scripts/shared_files.py",
@@ -10,7 +10,7 @@
     {
       "from": "biofeedback/spec.md",
       "to": "docs/biofeedback-spec.md",
-      "sha256": "77440fdb06485888edec4d92919627d8459aab6ff703ab80f6e4b9dfb1cb9a56"
+      "sha256": "15970cc734826ab2f99d925dfa6f8858bc43ccd3993bc7d2acf9b1d773d2b163"
     },
     {
       "from": "biofeedback/cases/heart-rate-packet-cases.json",
@@ -41,6 +41,11 @@
       "from": "biofeedback/cases/recording-measure-cases.json",
       "to": "bff/tests/shared/recording-measure-cases.json",
       "sha256": "49070a2438fac4d86ac81ea6430cafe21390a0f40c80701f680e491199d0d528"
+    },
+    {
+      "from": "biofeedback/cases/beats-against-clock-cases.json",
+      "to": "bff/tests/shared/beats-against-clock-cases.json",
+      "sha256": "b3dd3753e87bbfb631bdcc97234b839572c8a4c49a4da7fb292d9453454e4e2b"
     }
   ]
 }

@@ -14,6 +14,9 @@ const summarizeTally = require("frontend/pages/sensor-check/src/features/summari
 const describeTally = require("frontend/pages/sensor-check/src/features/describeTally");
 const addPacketToRuns = require("frontend/src/features/addPacketToRuns");
 const endRun = require("frontend/src/features/endRun");
+const addPacketToSpans = require("frontend/src/features/addPacketToSpans");
+const endSpan = require("frontend/src/features/endSpan");
+const beatsAgainstClock = require("frontend/src/features/beatsAgainstClock");
 const measureRuns = require("frontend/src/features/measureRuns");
 const describeMeasures = require("frontend/pages/sensor-check/src/features/describeMeasures");
 const describeLive = require("frontend/pages/sensor-check/src/features/describeLive");
@@ -78,7 +81,11 @@ function render() {
     }).join(" · ");
     write("last_intervals", { textKey: live.intervals.textKey, values: { values: listed } });
 
-    const tally = describeTally({ summary: summarizeTally(context.tally), connectionsLost: context.connectionsLost });
+    const tally = describeTally({
+        summary: summarizeTally(context.tally),
+        connectionsLost: context.connectionsLost,
+        clock: beatsAgainstClock(context.spans)
+    });
     write("count_packets", tally.packets);
     write("count_refused", tally.refused);
     write("count_hidden", tally.hidden);
@@ -118,6 +125,7 @@ function onPacket(packet) {
     const parsed = parseHeartRatePacket(packet.bytes);
     addPacketToTally({ tally: context.tally, receivedAt: packet.receivedAt, parsed: parsed, hidden: document.hidden === true });
     addPacketToRuns({ runs: context.runs, parsed: parsed });
+    addPacketToSpans({ spans: context.spans, receivedAt: packet.receivedAt, parsed: parsed });
     if (parsed.ok === true) {
         context.lastParsed = parsed;
     }
@@ -129,6 +137,8 @@ function onDisconnected(event) {
     // Beats went by that the page did not get: what comes after a
     // connection made again is another run.
     endRun(context.runs);
+    // And the time until it is made again is not held against any beat.
+    endSpan(context.spans);
     context.connection = null;
     context.connectionState = "lost";
     context.connectionsLost += 1;
@@ -169,6 +179,7 @@ async function connect(device) {
             if (device === null) {
                 context.tally = newTally();
                 context.runs = [];
+                context.spans = [];
                 context.lastParsed = null;
                 context.facts = null;
                 context.connectionsLost = 0;

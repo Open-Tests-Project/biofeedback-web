@@ -176,6 +176,38 @@ Feature: The sensor check shows what a heart-rate strap sends
     When the strap sends "16 3F 00 04"
     Then "count_packets" says the text "sensor_count_value" with "value=2"
 
+  Scenario: The time the beats add up to is held against the clock, each connection by itself
+    Given a strap is near
+    When I open the sensor check with a clock that is moved on
+    And I press "connect_button"
+    And the strap sends "16 3E 00 08"
+    Then "count_packets" says the text "sensor_count_value" with "value=1"
+    And "time_covered" says the text "sensor_unknown"
+    # A packet with no beat is not counted; then two seconds of beats.
+    When 1 second goes by
+    And the strap sends "16 3E"
+    And 1 second goes by
+    And the strap sends "16 3E 00 04 00 04"
+    Then "time_covered" says the text "sensor_covered_value" with "beats=2, clock=2"
+    # The half minute without a connection is held against no beat, and
+    # the first packet of the next one adds nothing.
+    When 10 seconds go by
+    And the strap goes out of reach
+    And 30 seconds go by
+    And I press "reconnect_button"
+    Then "connection_status" says the text "sensor_state_connected" with "name=Polar H10 12345678"
+    When the strap sends "16 3F 00 04"
+    Then "count_packets" says the text "sensor_count_value" with "value=4"
+    And "time_covered" says the text "sensor_covered_value" with "beats=2, clock=2"
+    When 1.5 seconds go by
+    And the strap sends "16 3F 00 02"
+    Then "time_covered" says the text "sensor_covered_value" with "beats=2.5, clock=3.5"
+    # Another strap starts again.
+    When I press "disconnect_button"
+    And I press "connect_button"
+    Then "connection_status" says the text "sensor_state_connected" with "name=Polar H10 12345678"
+    And "time_covered" says the text "sensor_unknown"
+
   Scenario: The person disconnects
     Given a strap is near
     When I open the sensor check

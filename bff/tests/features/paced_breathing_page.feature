@@ -51,6 +51,7 @@ Feature: The paced breathing shows when to breathe in and out
     And "summary_received" says the text "pacer_count_value" with "value=0"
     And "summary_left_out" says the text "pacer_unknown"
     And "summary_sdnn" says the text "pacer_unknown"
+    And "summary_clock" says the text "pacer_unknown"
     And "summary_lost" says the text "pacer_count_value" with "value=0"
     When I press "again_button"
     Then "setup" is shown
@@ -124,6 +125,46 @@ Feature: The paced breathing shows when to breathe in and out
     And the saved file's phases are "in 1, in 1"
     And the saved file has 2 lines of the type "pacer-started"
     And the saved file has 2 lines of the type "pacer-ended"
+
+  Scenario: The time the beats add up to is said beside the time on the clock
+    Given a strap is near
+    When I open the paced breathing
+    And I press "connect_button"
+    # Before the start: in the log, and no part of the figure.
+    And the strap sends "10 3C 00 04"
+    And 3 seconds go by
+    And I press "start_button"
+    Then "word" says the text "pacer_word_in"
+    # The beats of the first packet ended before it came; a packet with no
+    # beat is not counted; then two seconds of beats, and half a second.
+    When the strap sends "10 3C 00 08"
+    And 1 second goes by
+    And the strap sends "10 3C"
+    And 1 second goes by
+    And the strap sends "10 3C 00 04 00 04"
+    And 1.5 seconds go by
+    And the strap sends "10 3C 00 02"
+    And 2 seconds go by
+    And the strap sends "10 3C"
+    And I press "stop_button"
+    Then "summary_received" says the text "pacer_count_value" with "value=4"
+    And "summary_clock" says the text "pacer_clock_value" with "beats=2.5, clock=3.5"
+    # What comes once the circle is gone is no part of it.
+    When 1 second goes by
+    And the strap sends "10 3C 00 04"
+    And the strap goes out of reach
+    Then "summary_lost" says the text "pacer_count_value" with "value=0"
+    And "summary_clock" says the text "pacer_clock_value" with "beats=2.5, clock=3.5"
+    # The next breathing has its own.
+    When I press "again_button"
+    And I press "connect_button"
+    Then "strap_status" says the text "pacer_strap_connected" with "name=Polar H10 12345678"
+    When I press "start_button"
+    Then "word" says the text "pacer_word_in"
+    When the strap sends "10 3C 00 04"
+    And I press "stop_button"
+    Then "summary_received" says the text "pacer_count_value" with "value=1"
+    And "summary_clock" says the text "pacer_unknown"
 
   Scenario: The log says how the pacer was set and what it showed
     Given a strap is near

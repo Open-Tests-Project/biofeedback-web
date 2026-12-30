@@ -12,9 +12,7 @@ module.exports = function newTallyFeature() {
         refused: 0,
         packetsWhileHidden: 0,
         intervals: 0,
-        intervalsMsAfterFirst: 0,
         packetsByIntervals: [0, 0, 0, 0],
-        firstAt: null,
         lastAt: null,
         gapsMs: []
     };

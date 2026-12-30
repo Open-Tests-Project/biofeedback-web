@@ -32,10 +32,6 @@ module.exports = function summarizeTallyFeature(tally) {
         packetsByIntervals: tally.packetsByIntervals.slice(),
         gapMedianMs: median,
         gapShortestMs: gaps.length > 0 ? gaps[0] : null,
-        gapLongestMs: gaps.length > 0 ? gaps[gaps.length - 1] : null,
-        // How long the beats after the first packet add up to, against how
-        // long the clock says it was: the two agree when no beat was lost.
-        beatsMs: tally.packets > 1 ? tally.intervalsMsAfterFirst : null,
-        clockMs: tally.packets > 1 ? tally.lastAt - tally.firstAt : null
+        gapLongestMs: gaps.length > 0 ? gaps[gaps.length - 1] : null
     };
 };

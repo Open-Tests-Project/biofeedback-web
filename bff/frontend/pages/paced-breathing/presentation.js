@@ -9,6 +9,9 @@ const parseHeartRatePacket = require("frontend/src/features/parseHeartRatePacket
 const describeBrowser = require("frontend/src/features/describeBrowser");
 const addPacketToRuns = require("frontend/src/features/addPacketToRuns");
 const endRun = require("frontend/src/features/endRun");
+const addPacketToSpans = require("frontend/src/features/addPacketToSpans");
+const endSpan = require("frontend/src/features/endSpan");
+const beatsAgainstClock = require("frontend/src/features/beatsAgainstClock");
 const measureRuns = require("frontend/src/features/measureRuns");
 const checkBrowserService = require("frontend/src/services/checkBrowser");
 const connectSensorService = require("frontend/src/services/connectSensor");
@@ -85,7 +88,8 @@ function render() {
                 share: context.share,
                 spreads: context.spreads,
                 nearerThan: context.nearerThan
-            })
+            }),
+            clock: beatsAgainstClock(context.spans)
         });
         write("summary_ended", summary.ended);
         write("summary_breaths", summary.breaths);
@@ -94,6 +98,7 @@ function render() {
         write("summary_sdnn", summary.sdnn);
         write("summary_rmssd", summary.rmssd);
         write("summary_pnn50", summary.pnn50);
+        write("summary_clock", summary.clock);
         write("summary_lost", summary.lost);
     }
     elements.get("save_button").disabled = context.log.length === 0;
@@ -185,7 +190,9 @@ function draw() {
 function onPacket(packet) {
     context.log.push({ type: "packet", t: packet.receivedAt, bytes: bytesToHex(packet.bytes) });
     if (context.stage === "breathing") {
-        addPacketToRuns({ runs: context.runs, parsed: parseHeartRatePacket(packet.bytes) });
+        const parsed = parseHeartRatePacket(packet.bytes);
+        addPacketToRuns({ runs: context.runs, parsed: parsed });
+        addPacketToSpans({ spans: context.spans, receivedAt: packet.receivedAt, parsed: parsed });
     }
 }
 
@@ -194,6 +201,7 @@ function onDisconnected(event) {
     if (context.stage === "breathing") {
         // Beats went by that the page did not get.
         endRun(context.runs);
+        endSpan(context.spans);
         context.connectionsLost += 1;
     }
     context.connection = null;
@@ -295,6 +303,7 @@ const callbacks = {
     start: function startPressed() {
         context.stage = "breathing";
         context.runs = [];
+        context.spans = [];
         context.connectionsLost = 0;
         context.shown = null;
         context.breathsShown = 0;

@@ -46,9 +46,11 @@ it in the browser's list. A strap that another app holds (the maker's app
 on a phone, a watch) may not appear or not answer: close that app first.
 
 The page shows the last packet and counts what came since connecting: how
-often packets arrive, how many beats each brings, whether the beats add up
-to the time on the clock, how many packets came while the page was hidden,
-and how often the connection was lost. **Save the log** writes everything
+often packets arrive, how many beats each brings, how long the beats add up
+to against the time on the clock, how many packets came while the page was
+hidden, and how often the connection was lost. The two times differ by a
+second or so when nothing was lost; beats many seconds behind the clock
+say that packets were. **Save the log** writes everything
 the page saw to a file on your computer, one line for each thing that
 happened ([its format](docs/architecture.md#the-log-of-a-sensor-check)).
 The log holds the strap's name, which on a Polar strap includes its serial
@@ -77,7 +79,8 @@ While the circle is shown the page shows nothing else: the word, the time
 left and **Stop**. No figure of the heart is shown then, because that
 would be feedback, and this page is the breathing without it. Afterwards
 it says how many breaths were shown and gives the three measures of the
-beats received meanwhile, with the faults left out by the project's rules.
+beats received meanwhile, with the faults left out by the project's rules,
+and how long those beats add up to against the time on the clock.
 **Save the log** writes the pacer as it was set, the moment each breath
 in and out was shown, and every packet of the strap
 ([its format](docs/architecture.md#the-log-of-a-paced-breathing)).

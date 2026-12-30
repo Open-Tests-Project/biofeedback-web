@@ -374,15 +374,27 @@ Then("leaving the page does not ask", async function leavingDoesNotAsk() {
 // much as it says. Nothing else is pretended: the browser draws when it
 // draws, and what the page shows is read from the page.
 //======================
-When("I open the paced breathing", async function openPacedBreathing() {
-    await this.page.evaluateOnNewDocument(function aClockThatIsMovedOn() {
+async function withAClockThatIsMovedOn(page) {
+    await page.evaluateOnNewDocument(function aClockThatIsMovedOn() {
         const opened = performance.now();
         window.__ahead = 0;
         performance.now = function now() {
             return opened + window.__ahead;
         };
     });
+}
+
+When("I open the paced breathing", async function openPacedBreathing() {
+    await withAClockThatIsMovedOn(this.page);
     await openPageWithStrap(this, "paced-breathing");
+});
+
+// The sensor check with the same clock, for what it says of the time
+// between packets: a packet arrives at the time the steps have moved the
+// clock to.
+When("I open the sensor check with a clock that is moved on", async function openSensorCheckWithClock() {
+    await withAClockThatIsMovedOn(this.page);
+    await openPageWithStrap(this, "sensor-check");
 });
 
 When("{float} second(s) go(es) by", async function secondsGoBy(seconds) {

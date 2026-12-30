@@ -19,6 +19,9 @@ const contextFactory = require("frontend/context_factory");
 // - runs: the times between beats received while the circle was shown, as
 //   sent, in runs: a run ends where the connection was lost or a packet
 //   could not be read
+// - spans: the packets received while the circle was shown that hold a
+//   beat, connection by connection, with when each arrived: what the beats
+//   against the clock are taken from
 // - startedAt: when the breathing started, on the page's clock
 // - startedWithStrap: whether a strap was connected then
 // - shown: the breath and phase last shown; breathsShown: how many breaths
@@ -52,6 +55,7 @@ module.exports = contextFactory({
     connection: null,
     facts: null,
     runs: [],
+    spans: [],
     connectionsLost: 0,
     startedAt: 0,
     startedWithStrap: false,

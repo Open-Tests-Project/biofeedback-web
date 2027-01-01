@@ -15,7 +15,7 @@
     "start:dev": "node --watch index.js",
     "test": "npm run test:unit && npm run test:features",
     "test:unit": "NODE_PATH=. node --test tests/unit/*.test.js",
-    "test:features": "npm run build && cucumber-js --config tests/config.js"
+    "test:features": "npm run build && NODE_PATH=. cucumber-js --config tests/config.js"
   },
   "dependencies": {
     "@fastify/static": "11.0.0",

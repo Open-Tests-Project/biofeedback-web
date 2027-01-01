@@ -23,7 +23,13 @@ const describePacer = require("frontend/pages/paced-breathing/src/features/descr
 const describeSettings = require("frontend/pages/paced-breathing/src/features/describeSettings");
 const describeStrap = require("frontend/pages/paced-breathing/src/features/describeStrap");
 const describeSummary = require("frontend/pages/paced-breathing/src/features/describeSummary");
+const planPacedBlock = require("frontend/pages/paced-breathing/src/features/planPacedBlock");
+const describeSessionEntry = require("frontend/pages/paced-breathing/src/features/describeSessionEntry");
+const buildSession = require("frontend/pages/paced-breathing/src/features/buildSession");
+const describeSessionFile = require("frontend/pages/paced-breathing/src/features/describeSessionFile");
+const makeIdService = require("frontend/src/services/makeId");
 const saveLogService = require("frontend/pages/paced-breathing/src/services/saveLog");
+const saveSessionService = require("frontend/pages/paced-breathing/src/services/saveSession");
 const holdScreenService = require("frontend/pages/paced-breathing/src/services/holdScreen");
 const releaseScreenService = require("frontend/pages/paced-breathing/src/services/releaseScreen");
 
@@ -48,12 +54,18 @@ function write(name, line) {
 
 function render() {
 
+    const entry = describeSessionEntry({ participant: context.participantTyped, sessionNumber: context.sessionNumberTyped });
+    write("session_status", entry);
+    elements.get("session_status").dataset.state = entry.state;
+
     const strap = describeStrap({
         stage: context.stage,
         state: context.connectionState,
         failure: context.failure,
         name: context.facts === null ? (context.device === null ? null : context.device.name || null) : context.facts.name,
-        browserReady: context.browserReady
+        browserReady: context.browserReady,
+        protocolReady: context.protocolReady,
+        entryReady: entry.canStart
     });
     write("strap_status", strap);
     elements.get("strap_status").dataset.state = strap.state;
@@ -69,7 +81,12 @@ function render() {
         write("browser_notice", context.browserState);
     }
 
-    write("settings", describeSettings({ inMs: context.inMs, outMs: context.outMs, totalMs: context.totalMs }));
+    write("settings", describeSettings({
+        ready: context.protocolReady,
+        inMs: context.inMs,
+        outMs: context.outMs,
+        totalMs: context.totalMs
+    }));
 
     // One thing at a time: while the circle is shown, nothing else is.
     elements.get("page_header").hidden = context.stage === "breathing";
@@ -101,6 +118,9 @@ function render() {
         write("summary_clock", summary.clock);
         write("summary_lost", summary.lost);
     }
+    const file = describeSessionFile({ built: context.built });
+    write("summary_session", file);
+    elements.get("save_session_button").disabled = !file.canSave;
     elements.get("save_button").disabled = context.log.length === 0;
 }
 
@@ -134,6 +154,15 @@ function end(reason) {
     context.stage = "done";
     context.endedBy = reason;
     context.log.push({ type: "pacer-ended", t: performance.now(), reason: reason });
+    // The session file of this breathing, made once, from the log.
+    context.built = buildSession({
+        entries: context.log,
+        timeOrigin: performance.timeOrigin,
+        protocol: context.protocol,
+        app: "biofeedback-web",
+        appVersion: context.appVersion,
+        userAgent: navigator.userAgent
+    });
     render();
     return letScreenGo();
 }
@@ -300,7 +329,17 @@ const callbacks = {
             await disconnectSensorService({ connection: connection });
         }
     },
+    typed: function typedInAField() {
+        context.participantTyped = elements.get("participant_input").value;
+        context.sessionNumberTyped = elements.get("session_number_input").value;
+        render();
+    },
     start: function startPressed() {
+        // Whose session this is, as it was typed, and an id for it. With
+        // no participant code there is no session, and no id is drawn.
+        const entry = describeSessionEntry({ participant: context.participantTyped, sessionNumber: context.sessionNumberTyped }).entry;
+        const id = entry === null ? null : makeIdService();
+        context.built = null;
         context.stage = "breathing";
         context.runs = [];
         context.spans = [];
@@ -320,7 +359,14 @@ const callbacks = {
             shape: "circle",
             motion: "linear",
             smallestScale: context.smallestScale,
-            strap: context.startedWithStrap
+            strap: context.startedWithStrap,
+            blockId: context.blockId,
+            protocolId: context.protocol.document.id,
+            protocolVersion: context.protocol.document.version,
+            protocolSHA256: context.protocol.fileSHA256,
+            participant: entry === null ? null : entry.participant,
+            sessionNumber: entry === null ? null : entry.sessionNumber,
+            sessionId: id !== null && id.ok ? id.data.id : null
         });
         render();
         draw();
@@ -331,7 +377,16 @@ const callbacks = {
     },
     again: function againPressed() {
         context.stage = "setup";
+        context.built = null;
         render();
+    },
+    saveSession: function saveSessionPressed() {
+        const result = saveSessionService({ session: context.built.session });
+        if (!result.ok) {
+            // A session the shared rules refuse is not handed over.
+            context.built = { ok: false, reason: "refused" };
+            render();
+        }
     },
     save: function savePressed() {
         const entries = context.log.length;
@@ -377,6 +432,19 @@ module.exports = {
         context.language = handed.language;
         context.texts = handed.texts;
         context.appVersion = handed.appVersion;
+        // The pace and the numbers of the rules are the protocol file's.
+        context.protocol = handed.protocol;
+        const plan = planPacedBlock({ document: handed.protocol.document });
+        context.protocolReady = plan.ok;
+        if (plan.ok) {
+            context.blockId = plan.data.blockId;
+            context.inMs = plan.data.inMs;
+            context.outMs = plan.data.outMs;
+            context.totalMs = plan.data.totalMs;
+            context.share = plan.data.share;
+            context.spreads = plan.data.spreads;
+            context.nearerThan = plan.data.nearerThan;
+        }
         // When the page was opened: the zero of every time in the log.
         context.openedAt = new Date(performance.timeOrigin).toISOString();
 
@@ -386,6 +454,9 @@ module.exports = {
         elements.get("stop_button").addEventListener("click", callbacks.stop);
         elements.get("again_button").addEventListener("click", callbacks.again);
         elements.get("save_button").addEventListener("click", callbacks.save);
+        elements.get("save_session_button").addEventListener("click", callbacks.saveSession);
+        elements.get("participant_input").addEventListener("input", callbacks.typed);
+        elements.get("session_number_input").addEventListener("input", callbacks.typed);
         document.addEventListener("visibilitychange", callbacks.visibility);
         window.addEventListener("beforeunload", callbacks.leaving);
         render();

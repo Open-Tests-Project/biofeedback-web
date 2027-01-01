@@ -90,6 +90,31 @@ test("the home page is given in the language asked for, with its script, its sty
     await server.close();
 });
 
+test("the paced breathing is handed its protocol file with the hash of the file's bytes, and the other pages none", async function () {
+    const server = await buildServer({ config: configWith({}) });
+    function handedBy(page) {
+        return JSON.parse(page.body.match(/<script type="application\/json" id="client-data">(.*)<\/script>/)[1]);
+    }
+    const page = await server.inject({ method: "GET", url: "/paced-breathing", headers: local });
+    assert.equal(page.statusCode, 200);
+    const file = path.resolve(process.cwd(), "protocols", "paced-breathing-six.json");
+    const bytes = fs.readFileSync(file);
+    const handed = handedBy(page);
+    assert.deepEqual(handed.protocol.document, JSON.parse(bytes.toString("utf8")));
+    assert.equal(handed.protocol.fileSHA256, require("node:crypto").createHash("sha256").update(bytes).digest("hex"));
+    assert.match(handed.protocol.fileSHA256, /^[0-9a-f]{64}$/);
+    assert.equal(handed.protocol.document.id, "paced-breathing-six");
+    // The two fields of the session are there, empty, and the page's two buttons to save.
+    assert.match(page.body, /<input type="text" id="participant-input"[^>]*>/);
+    assert.match(page.body, /<input type="text" id="session-number-input"[^>]*>/);
+    assert.match(page.body, /<button type="button" id="save-session-button" disabled>Save the session<\/button>/);
+    for (const address of ["/", "/sensor-check"]) {
+        const other = await server.inject({ method: "GET", url: address, headers: local });
+        assert.equal(handedBy(other).protocol, null, address);
+    }
+    await server.close();
+});
+
 test("the page of the sensor check is given with its own script, its texts and the version of the pages", async function () {
     const server = await buildServer({ config: configWith({}) });
     const page = await server.inject({ method: "GET", url: "/sensor-check", headers: local });

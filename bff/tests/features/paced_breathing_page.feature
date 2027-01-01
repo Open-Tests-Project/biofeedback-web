@@ -201,6 +201,56 @@ Feature: The paced breathing shows when to breathe in and out
     Then the saved file's phases are "in 1, out 3"
     And the saved file's line of the type "pacer-started" says "strap=false"
 
+  Scenario: A session file is saved for a participant, and the shared rules accept it
+    Given a strap is near
+    When I open the paced breathing
+    Then "session_status" says the text "pacer_session_none"
+    And "save_session_button" cannot be pressed
+    When I type "P-014" into "participant_input"
+    And I type "3" into "session_number_input"
+    Then "session_status" says the text "pacer_session_ready" with "participant=P-014, number=3"
+    And "session_status" has the state "ok"
+    When I press "connect_button"
+    And I press "start_button"
+    Then "word" says the text "pacer_word_in"
+    When the strap sends "10 3C 00 04"
+    And the strap sends "10 3C 34 04 00 04"
+    And 5.2 seconds go by
+    Then "word" says the text "pacer_word_out"
+    When I press "stop_button"
+    Then "summary_received" says the text "pacer_count_value" with "value=3"
+    And "summary_session" says the text "pacer_session_file_ready" with "participant=P-014, number=3"
+    When I press "save_session_button"
+    Then a session file is saved that the shared rules accept
+    And the saved session says "participant=P-014, sessionNumber=3, protocol=paced-breathing-six, block=paced, ended=stopped"
+    And the saved session says "connections=1, packets=2, received=3, phases=in 1 out 1"
+    And the saved session does not hold "Polar H10 12345678"
+
+  Scenario: Without a participant code the circle is followed and no session file is written
+    Given a strap is near
+    When I open the paced breathing
+    And I press "start_button"
+    Then "word" says the text "pacer_word_in"
+    When I press "stop_button"
+    Then "summary_session" says the text "pacer_session_file_none"
+    And "save_session_button" cannot be pressed
+    And "save_button" can be pressed
+
+  Scenario: Nothing is started with half of whose session it is
+    Given a strap is near
+    When I open the paced breathing
+    Then "start_button" can be pressed
+    When I type "2" into "session_number_input"
+    Then "session_status" says the text "pacer_session_no_code"
+    And "session_status" has the state "error"
+    And "start_button" cannot be pressed
+    When I type "P-1" into "participant_input"
+    Then "session_status" says the text "pacer_session_ready" with "participant=P-1, number=2"
+    And "start_button" can be pressed
+    When I type "000" into "session_number_input"
+    Then "session_status" says the text "pacer_session_bad_number"
+    And "start_button" cannot be pressed
+
   Scenario: The strap's connection is lost while the circle is shown
     Given a strap is near
     When I open the paced breathing

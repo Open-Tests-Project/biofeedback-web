@@ -1,6 +1,6 @@
 {
   "repository": "open-tests-spec",
-  "commit": "03a7e1d20e2e39be461877988336d19b90904c32",
+  "commit": "12aa40f5350b2bbf61143ea80fc75dd02188da8c",
   "files": [
     {
       "from": "scripts/shared_files.py",
@@ -10,7 +10,7 @@
     {
       "from": "biofeedback/spec.md",
       "to": "docs/biofeedback-spec.md",
-      "sha256": "20aa68a6d6699d4b7f49d12daa342ba93b04151c445d2d77ff22ee203aa28d30"
+      "sha256": "54fad029a720e262c776aa9756aad8026f0d64eeed76bd2f3456e702f8e5f563"
     },
     {
       "from": "biofeedback/cases/heart-rate-packet-cases.json",
@@ -46,6 +46,41 @@
       "from": "biofeedback/cases/beats-against-clock-cases.json",
       "to": "bff/tests/shared/beats-against-clock-cases.json",
       "sha256": "b3dd3753e87bbfb631bdcc97234b839572c8a4c49a4da7fb292d9453454e4e2b"
+    },
+    {
+      "from": "biofeedback/definitions/paced-breathing-six.json",
+      "to": "bff/protocols/paced-breathing-six.json",
+      "sha256": "55c89bb2f3dbf4c339588e6630d1f35c6481ec0208b4e8d5b70c11d9464cb03e"
+    },
+    {
+      "from": "biofeedback/cases/definition-cases.json",
+      "to": "bff/tests/shared/definition-cases.json",
+      "sha256": "a10f9c2bda6d9c803115a97df99cb586f92ffca6594d6fa0b3cdeb9a0eb855bb"
+    },
+    {
+      "from": "biofeedback/cases/session-file-cases.json",
+      "to": "bff/tests/shared/session-file-cases.json",
+      "sha256": "b77526bdfd17bdcc358348c76e666294e8e11e0952e067578eb211ec92fa40b8"
+    },
+    {
+      "from": "biofeedback/examples/rest-paced-rest.json",
+      "to": "bff/tests/shared/examples/rest-paced-rest.json",
+      "sha256": "9dc66ac8acd022a3c019715f147c74917cf94ad20395ba8b50e7c5f622937e1c"
+    },
+    {
+      "from": "biofeedback/examples/a-short-session.json",
+      "to": "bff/tests/shared/examples/a-short-session.json",
+      "sha256": "374c54059217a652d8f915fec85275b6166ac07adeaae811819d01fe9fb5d210"
+    },
+    {
+      "from": "biofeedback/sessions/a-short-session.json",
+      "to": "bff/tests/shared/sessions/a-short-session.json",
+      "sha256": "38830729ff2e4632d5fe929d747574b2de19ec7d6cd204281238452909652a6d"
+    },
+    {
+      "from": "biofeedback/sessions/a-session-with-trouble.json",
+      "to": "bff/tests/shared/sessions/a-session-with-trouble.json",
+      "sha256": "7530faab510910f0aac5b3c183d076fea2d9c7af323d389fb22c8ec9cc89e842"
     }
   ]
 }

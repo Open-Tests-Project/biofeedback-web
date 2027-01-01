@@ -26,10 +26,12 @@ module.exports = async function webRoutes(fastify, config) {
     // locales/ and frontend/pages/. The links a view may write are the
     // paths named here, handed to every view.
     //======================
+    // protocol: the protocol file the page runs, by its name in
+    // protocols/, or null for a page that runs none.
     const pages = [
-        { path: PATHS.HOME, page: "home" },
-        { path: PATHS.SENSOR_CHECK, page: "sensor-check" },
-        { path: PATHS.PACED_BREATHING, page: "paced-breathing" }
+        { path: PATHS.HOME, page: "home", protocol: null },
+        { path: PATHS.SENSOR_CHECK, page: "sensor-check", protocol: null },
+        { path: PATHS.PACED_BREATHING, page: "paced-breathing", protocol: "paced-breathing-six" }
     ];
     const links = { home: PATHS.HOME, sensorCheck: PATHS.SENSOR_CHECK, pacedBreathing: PATHS.PACED_BREATHING };
 
@@ -37,6 +39,7 @@ module.exports = async function webRoutes(fastify, config) {
         fastify.get(entry.path, { schema: schema }, async function pageHandler(request, reply) {
             const result = await buildPageService({
                 page: entry.page,
+                protocol: entry.protocol,
                 publicDir: config.PUBLIC_DIR,
                 links: links,
                 requestedLanguage: request.query.lang,

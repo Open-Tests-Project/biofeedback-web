@@ -33,6 +33,16 @@
       <p class="status" id="strap-status" data-state="waiting" aria-live="polite">{{_t "pacer_strap_idle"}}</p>
     </section>
 
+    <section class="card" aria-labelledby="session-heading">
+      <h2 id="session-heading">{{_t "pacer_session_heading"}}</h2>
+      <div class="fields">
+        <label class="field"><span>{{_t "pacer_participant_label"}}</span><input type="text" id="participant-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64"></label>
+        <label class="field"><span>{{_t "pacer_session_number_label"}}</span><input type="text" id="session-number-input" inputmode="numeric" autocomplete="off" maxlength="4"></label>
+      </div>
+      <p class="status" id="session-status" data-state="waiting" aria-live="polite">{{_t "pacer_session_none"}}</p>
+      <p class="page-note">{{_t "pacer_session_note"}}</p>
+    </section>
+
     <div class="controls">
       <button type="button" id="start-button" class="main" disabled>{{_t "pacer_start"}}</button>
     </div>
@@ -59,12 +69,15 @@
         <div class="line"><dt>{{_t "pacer_pnn50_label"}}</dt><dd id="summary-pnn50">{{_t "pacer_unknown"}}</dd></div>
         <div class="line"><dt>{{_t "pacer_clock_label"}}</dt><dd id="summary-clock">{{_t "pacer_unknown"}}</dd></div>
         <div class="line"><dt>{{_t "pacer_lost_label"}}</dt><dd id="summary-lost">{{_t "pacer_unknown"}}</dd></div>
+        <div class="line"><dt>{{_t "pacer_session_file_label"}}</dt><dd id="summary-session">{{_t "pacer_session_file_none"}}</dd></div>
       </dl>
       <div class="controls">
+        <button type="button" id="save-session-button" disabled>{{_t "pacer_save_session"}}</button>
         <button type="button" id="save-button" disabled>{{_t "pacer_save"}}</button>
         <button type="button" id="again-button" class="quiet">{{_t "pacer_again"}}</button>
       </div>
       <p class="page-note">{{_t "pacer_done_note"}}</p>
+      <p class="page-note">{{_t "pacer_session_file_note"}}</p>
       <p class="page-note">{{_t "pacer_log_note"}}</p>
     </section>
   </div>

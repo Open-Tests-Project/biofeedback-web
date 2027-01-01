@@ -75,10 +75,21 @@ which holds the packets they can be worked out from again.
 
 <http://127.0.0.1:4300/paced-breathing> shows a circle that grows while
 you breathe in and shrinks while you breathe out: six breaths a minute,
-five seconds in and five out with no pause, for five minutes (decided on
-30 December 2026; a study's protocol will name its own). Connect a strap
-first and its beats are recorded meanwhile; the circle can also be
-followed without one.
+five seconds in and five out with no pause, for five minutes. The pace and
+the numbers of the rules on faults are those of a protocol file, the
+project's first (`bff/protocols/paced-breathing-six.json`, a copy of the
+shared repository's). Connect a strap first and its beats are recorded
+meanwhile; the circle can also be followed without one.
+
+With a **participant code** and a **session number** typed before the
+start, the page can save a **session file** at the end: whose session it
+was, the protocol it was run from with the hash of its file, every packet
+the strap sent while the circle was shown, each breath in and out as it
+was drawn, and the measures. Its format is the shared repository's, a
+first proposal ([`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec),
+`biofeedback/spec.md`, "The session file"), and the page saves no file
+those rules refuse. The session file does not hold the strap's name. With
+no code typed, the circle is followed and no session file is written.
 
 While the circle is shown the page shows nothing else: the word, the time
 left and **Stop**. No figure of the heart is shown then, because that
@@ -145,18 +156,22 @@ tokens.
   (`design/open-tests.tokens.json`) and copied from its commit `eea3540`.
   It is not edited here.
 - The rules for a heart-rate sensor are the project's, made in
-  `open-tests-spec` (`biofeedback/`). Six of its files are copied here
+  `open-tests-spec` (`biofeedback/`). Its files are copied here
   from one commit, which `shared.json` records with the hash of each:
   the rules in words (`docs/biofeedback-spec.md`), the cases for reading a
   heart-rate packet, for the three measures of the times between beats,
   for the marks on the times that are faults, for those far from the pace
   around them, for what is left out between marks that are close and for
-  the measures of a recording once those are left out
-  (`bff/tests/shared/`), and the script
+  the measures of a recording once those are left out, for the beats
+  against the clock, and for a protocol file and a session file with the
+  examples and the two made-up sessions they start from
+  (`bff/tests/shared/`), the first protocol (`bff/protocols/`), and the script
   that keeps the copies (`scripts/shared_files.py`). None is edited here.
   `bff/frontend/src/features/parseHeartRatePacket.js`,
   `measureIntervals.js`, `markIntervals.js`, `markFarFromPace.js`,
-  `leaveOutCloseMarks.js` and `measureRecording.js` are held to the cases.
+  `leaveOutCloseMarks.js`, `measureRecording.js`, `beatsAgainstClock.js`,
+  `findProtocolProblems.js`, `findSessionProblems.js` and `measureBlock.js`
+  are held to the cases.
 
   ```sh
   python3 scripts/shared_files.py check     # the copies are the recorded ones
@@ -168,12 +183,12 @@ tokens.
 
 ## Not done yet
 
-Recording; a breathing pacer; protocols; exports; keeping anything between
+A protocol with a rest or with more than one block (the page runs one
+paced block); a protocol file of the researcher's own choosing; feedback;
+exports as tables; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
 part's own in the design tokens; the design tokens among the files
-`shared.json` records; the share, the spreads and the number of the rules
-on faults named by a study's protocol (the sensor check uses the rules'
-own 25 percent, 2 and 7); a rule on how
+`shared.json` records; a rule on how
 a lost packet is known, so that a run can end there.
 
 ## Licence

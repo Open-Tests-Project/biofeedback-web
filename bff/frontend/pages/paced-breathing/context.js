@@ -6,13 +6,19 @@ const contextFactory = require("frontend/context_factory");
 // What the page of the paced breathing knows.
 // - stage: setup (the pace is said and a strap can be connected),
 //   breathing (the circle is shown) or done (what was recorded is said)
+// - protocol: the protocol file the server handed over, { document,
+//   fileSHA256 }; protocolReady: whether this page can run it (one paced
+//   block); blockId: the id of that block
 // - inMs, outMs, totalMs: the time breathing in, the time breathing out
-//   and the whole time, in milliseconds. Decided on 30 December 2026: six
-//   breaths a minute, five seconds in and five out with no pause, for five
-//   minutes. smallestScale: the circle's width at its smallest, as a part
-//   of its full width. A study's protocol will name them when there is one
+//   and the whole time, in milliseconds, as the protocol file says them.
+//   smallestScale: the circle's width at its smallest, as a part of its
+//   full width, which is the page's own
 // - share, spreads, nearerThan: the numbers of the shared rules that leave
-//   faults out of the measures, the rules' own
+//   faults out of the measures, as the protocol file says them
+// - participantTyped, sessionNumberTyped: the participant code and the
+//   session number as they stand in their fields
+// - built: the session file of the breathing that was last shown, as
+//   buildSession gives it, or null before one is over
 // - connectionState: idle, choosing, connecting, connected, lost, closed, failed
 // - device: the strap the person chose (kept after its connection is lost,
 //   so that it can be connected again without choosing)
@@ -42,13 +48,19 @@ module.exports = contextFactory({
     browserReady: false,
     browserState: null,
     stage: "setup",
-    inMs: 5000,
-    outMs: 5000,
-    totalMs: 300000,
+    protocol: null,
+    protocolReady: false,
+    blockId: null,
+    inMs: null,
+    outMs: null,
+    totalMs: null,
     smallestScale: 0.3,
-    share: 25,
-    spreads: 2,
-    nearerThan: 7,
+    share: null,
+    spreads: null,
+    nearerThan: null,
+    participantTyped: "",
+    sessionNumberTyped: "",
+    built: null,
     connectionState: "idle",
     failure: null,
     device: null,

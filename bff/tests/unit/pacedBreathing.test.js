@@ -29,12 +29,12 @@ function near(value, expected) {
     assert.ok(Math.abs(value - expected) < 1e-9, value + " is not " + expected);
 }
 
-test("the page starts with the pace that was decided, and the rules' own numbers", function () {
-    assert.equal(pageContext.inMs, 5000);
-    assert.equal(pageContext.outMs, 5000);
-    assert.equal(pageContext.totalMs, 300000);
+test("the page starts with no pace and no number of its own: the protocol file says them", function () {
+    assert.deepEqual([pageContext.inMs, pageContext.outMs, pageContext.totalMs], [null, null, null]);
+    assert.deepEqual([pageContext.share, pageContext.spreads, pageContext.nearerThan], [null, null, null]);
+    assert.equal(pageContext.protocol, null);
+    assert.equal(pageContext.protocolReady, false);
     assert.equal(pageContext.smallestScale, 0.3);
-    assert.deepEqual([pageContext.share, pageContext.spreads, pageContext.nearerThan], [25, 2, 7]);
     assert.equal(pageContext.stage, "setup");
 });
 
@@ -162,15 +162,22 @@ test("what the page says while the circle is shown", function () {
 });
 
 test("the pace as the page says it", function () {
-    assert.deepEqual(describeSettings(decided), { textKey: "pacer_settings_value", values: { pace: 6, in: 5, out: 5, minutes: 5 } });
-    assert.deepEqual(describeSettings({ inMs: 4000, outMs: 6000, totalMs: 600000 }).values, { pace: 6, in: 4, out: 6, minutes: 10 });
-    assert.deepEqual(describeSettings({ inMs: 4500, outMs: 4500, totalMs: 90000 }).values, { pace: 6.7, in: 4.5, out: 4.5, minutes: 1.5 });
-    assert.deepEqual(describeSettings({ inMs: 6667, outMs: 6667, totalMs: 300000 }).values, { pace: 4.5, in: 6.7, out: 6.7, minutes: 5 });
+    const ready = { ready: true };
+    assert.deepEqual(describeSettings(Object.assign({}, ready, decided)), { textKey: "pacer_settings_value", values: { pace: 6, in: 5, out: 5, minutes: 5 } });
+    assert.deepEqual(describeSettings({ ready: true, inMs: 4000, outMs: 6000, totalMs: 600000 }).values, { pace: 6, in: 4, out: 6, minutes: 10 });
+    assert.deepEqual(describeSettings({ ready: true, inMs: 4500, outMs: 4500, totalMs: 90000 }).values, { pace: 6.7, in: 4.5, out: 4.5, minutes: 1.5 });
+    assert.deepEqual(describeSettings({ ready: true, inMs: 6667, outMs: 6667, totalMs: 300000 }).values, { pace: 4.5, in: 6.7, out: 6.7, minutes: 5 });
+    // Without a protocol the page can run there is no pace to say.
+    for (const notReady of [false, undefined, "true"]) {
+        assert.deepEqual(describeSettings({ ready: notReady, inMs: null, outMs: null, totalMs: null }), { textKey: "pacer_protocol_refused", values: {} });
+    }
 });
 
 test("what can be pressed in each state of the strap and each stage of the page", function () {
     function said(stage, state, more) {
-        return describeStrap(Object.assign({ stage: stage, state: state, failure: null, name: null, browserReady: true }, more));
+        return describeStrap(Object.assign({
+            stage: stage, state: state, failure: null, name: null, browserReady: true, protocolReady: true, entryReady: true
+        }, more));
     }
     // canConnect, connectAgain, canDisconnect, canStart
     const expected = {
@@ -185,6 +192,14 @@ test("what can be pressed in each state of the strap and each stage of the page"
         const unable = said("setup", state, { browserReady: false });
         assert.equal(unable.canConnect, false, state);
         assert.equal(unable.canStart, expected[state][3], state);
+        // Nothing is started without a protocol the page can run, or with a
+        // participant code or a session number half typed; a strap can
+        // still be connected.
+        for (const missing of [{ protocolReady: false }, { entryReady: false }, { protocolReady: undefined }, { entryReady: undefined }]) {
+            const held = said("setup", state, missing);
+            assert.equal(held.canStart, false, state);
+            assert.equal(held.canConnect, expected[state][0], state);
+        }
         // While the circle is shown, and after it, nothing of the strap can be pressed.
         for (const stage of ["breathing", "done", "nonsense", undefined]) {
             const later = said(stage, state, {});

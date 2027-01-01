@@ -292,10 +292,29 @@ breathe out. The page has three stages and shows one at a time: `setup`
 the time left and "Stop", and nothing else) and `done` (what was
 recorded).
 
-- **The pace was decided** on 30 December 2026: six breaths a minute,
-  five seconds in and five out with no pause, for five minutes. The
-  numbers are in the page's store (`inMs`, `outMs`, `totalMs`) until a
-  study's protocol names them.
+- **The pace is a protocol file's.** The server reads
+  `protocols/paced-breathing-six.json`, a copy of the shared repository's
+  first protocol (six breaths a minute, five seconds in and five out with
+  no pause, for five minutes, decided on 30 December 2026), takes the
+  SHA-256 of its bytes and hands both to the page (`readProtocol`). The
+  page holds the file to the shared rules (`findProtocolProblems`) and
+  takes its pace and the three numbers of the rules on faults from it
+  (`planPacedBlock`). It runs a protocol of one paced block; a protocol
+  with a rest or with more blocks is refused and not run in part, and then
+  nothing can be started.
+- **Whose session it is** is typed before the start: a participant code
+  and a session number, both there and right or both empty
+  (`describeSessionEntry`). With half of them nothing is started.
+- **The session file** is made from the log when the circle ends
+  (`buildSession`): the session runs from the start of the pacer to its
+  end, every time in it is counted from its start, and the outcomes of
+  its one block are those of the block's packets (`measureBlock`). Its
+  format is the shared repository's ("The session file" in
+  `docs/biofeedback-spec.md`). Before it is handed over it is held to the
+  shared rules (`findSessionProblems`), and a file they refuse is not
+  saved. It does not hold the strap's name, which the log does.
+  `findProtocolProblems`, `findSessionProblems` and `measureBlock` are
+  held to the shared cases of protocol files and of session files.
 - **Where the circle is** at a moment is a rule (`pacerAt`): which breath,
   in or out, and how wide. The width goes with the time in a straight
   line, from the smallest (`smallestScale`, 0.3 of the full width) to the
@@ -334,7 +353,7 @@ strap (`connecting`, `connected`, `packet`, `lost`, `disconnected`,
 
 | `type` | When | What else it holds |
 |---|---|---|
-| `pacer-started` | "Start" was pressed | `inMs`, `outMs`, `totalMs`; `shape` (`circle`), `motion` (`linear`), `smallestScale`; `strap`: whether one was connected |
+| `pacer-started` | "Start" was pressed | `inMs`, `outMs`, `totalMs`; `shape` (`circle`), `motion` (`linear`), `smallestScale`; `strap`: whether one was connected; `blockId`, `protocolId`, `protocolVersion`, `protocolSHA256`: the block and the protocol file it is of; `participant`, `sessionNumber`, `sessionId`: whose session it is and its id, each `null` when no participant code was typed |
 | `phase` | a breath in or a breath out was first drawn | `phase`: `in` or `out`; `breath`: its number, from 1 |
 | `screen` | the browser was asked to keep the screen on | `kept`: whether it does |
 | `pacer-ended` | the whole time was over, or "Stop" was pressed | `reason`: `finished` or `stopped` |
@@ -346,9 +365,11 @@ never drawn (the page was hidden while it went by) has no line: with the
 follow. The page does not measure breathing: the file says what was
 shown, not what the person did.
 
-This is a first format, kept in this repository. The file a study keeps
-of a session will have its format in `open-tests-spec`, and the pacer's
-settings will be part of the protocol's.
+This is a first format, kept in this repository, and the page's own
+record of everything that happened. The file a study keeps of a session
+is the session file, whose format is in `open-tests-spec`; the pacer's
+times are the protocol file's. The circle's shape, its motion and its
+smallest size are still the page's own and are said in the log alone.
 
 ## What keeps other sites out
 

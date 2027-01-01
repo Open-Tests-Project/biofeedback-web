@@ -8,6 +8,7 @@ const readTextsJob = require(path.resolve(process.cwd(), "backend", "src", "jobs
 const readPageAssetsJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "readPageAssets"));
 const serializeClientDataJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "serializeClientData"));
 const readAppVersionJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "readAppVersion"));
+const readProtocolJob = require(path.resolve(process.cwd(), "backend", "src", "jobs", "readProtocol"));
 
 /**
  * Service: everything a view needs to render one page: its language, its
@@ -31,6 +32,15 @@ module.exports = async function buildPageService(inputs) {
         const language = pickPageLanguageJob({ requestedLanguage: inputs.requestedLanguage, acceptLanguage: inputs.acceptLanguage });
         const texts = await readTextsJob({ language: language, page: inputs.page });
         const appVersion = await readAppVersionJob();
+        // The protocol file of a page that runs one, with the hash of its
+        // bytes; null for a page that runs none.
+        let protocol = null;
+        if (inputs.protocol !== null) {
+            protocol = await readProtocolJob({ id: inputs.protocol });
+            if (protocol === null) {
+                return { code: 500, message: "The protocol file of this page is missing." };
+            }
+        }
         return {
             code: 200,
             data: {
@@ -38,7 +48,7 @@ module.exports = async function buildPageService(inputs) {
                 texts: texts,
                 assets: assets,
                 links: inputs.links,
-                clientData: serializeClientDataJob({ language: language, texts: texts, appVersion: appVersion })
+                clientData: serializeClientDataJob({ language: language, texts: texts, appVersion: appVersion, protocol: protocol })
             }
         };
     } catch (error) {

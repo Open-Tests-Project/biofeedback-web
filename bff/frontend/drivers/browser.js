@@ -7,6 +7,10 @@
 // https), and only when the device has a Bluetooth radio that is on.
 //======================
 module.exports = {
+    // An id that no other session has: a UUID, drawn by the browser.
+    newId: function newId() {
+        return crypto.randomUUID();
+    },
     readAbilities: async function readAbilities() {
         const hasBluetooth = typeof navigator.bluetooth === "object" && navigator.bluetooth !== null;
         let bluetoothAvailable = false;

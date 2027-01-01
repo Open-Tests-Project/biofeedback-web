@@ -7,6 +7,9 @@
   "connect_button": "#connect-button",
   "disconnect_button": "#disconnect-button",
   "strap_status": "#strap-status",
+  "participant_input": "#participant-input",
+  "session_number_input": "#session-number-input",
+  "session_status": "#session-status",
   "start_button": "#start-button",
   "breathing": "#breathing",
   "circle": "#circle",
@@ -24,7 +27,9 @@
   "summary_pnn50": "#summary-pnn50",
   "summary_clock": "#summary-clock",
   "summary_lost": "#summary-lost",
+  "summary_session": "#summary-session",
   "save_button": "#save-button",
+  "save_session_button": "#save-session-button",
   "again_button": "#again-button",
   "page_note": "#page-note"
 }

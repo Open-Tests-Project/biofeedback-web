@@ -477,3 +477,70 @@ Then("the page shown is the paced breathing", async function shownPacedBreathing
     });
     assert.equal(title, textOf("paced-breathing", this.language, "pacer_title"));
 });
+
+//=====================
+// The session file of the paced breathing. It is held here to the same
+// shared rules the page holds it to, read from the page's own folder.
+//======================
+const findSessionProblems = require("frontend/src/features/findSessionProblems");
+
+When("I type {string} into {string}", async function typeInto(text, key) {
+    await this.page.type(selectorOf(this.pageName, key), text);
+});
+
+async function savedSession(page) {
+    await page.waitForFunction(function saved() {
+        return window.__saved.some(function isSession(file) {
+            return file.name !== null && file.name.endsWith(".json") && file.text !== null;
+        });
+    }, { timeout: 8000 });
+    const file = await page.evaluate(function readSaved() {
+        return window.__saved.find(function isSession(saved) {
+            return saved.name !== null && saved.name.endsWith(".json");
+        });
+    });
+    assert.match(file.name, /^biofeedback-session-\d{8}T\d{6}Z\.json$/);
+    assert.ok(file.text.endsWith("\n"));
+    file.session = JSON.parse(file.text);
+    return file;
+}
+
+Then("a session file is saved that the shared rules accept", async function sessionSaved() {
+    const file = await savedSession(this.page);
+    assert.deepEqual(findSessionProblems(file.session), []);
+    assert.equal(file.session.environment.appVersion, require(path.resolve(process.cwd(), "package.json")).version);
+    // It was run from the protocol file the pages come with.
+    const bytes = fs.readFileSync(path.resolve(process.cwd(), "protocols", file.session.protocol.id + ".json"));
+    assert.equal(file.session.protocol.fileSHA256, require("node:crypto").createHash("sha256").update(bytes).digest("hex"));
+    assert.ok(Math.abs(Date.parse(file.session.startedAt) - Date.now()) < 24 * 3600 * 1000);
+});
+
+// "participant=P-014, ended=stopped": what the session and its one block say.
+Then("the saved session says {string}", async function sessionSays(written) {
+    const session = (await savedSession(this.page)).session;
+    const block = session.blocks[0];
+    const said = {
+        participant: session.participant,
+        sessionNumber: session.sessionNumber,
+        protocol: session.protocol.id,
+        connections: session.connections.length,
+        model: session.sensor.model,
+        block: block.id,
+        ended: block.ended,
+        packets: block.outcomes.packets,
+        received: block.outcomes.received,
+        phases: block.phases.map(function turn(phase) {
+            return phase.phase + " " + phase.breath;
+        }).join(" ")
+    };
+    const wanted = valuesOf(written);
+    for (const name of Object.keys(wanted)) {
+        assert.ok(Object.hasOwn(said, name), name);
+        assert.equal(String(said[name]), wanted[name], name);
+    }
+});
+
+Then("the saved session does not hold {string}", async function sessionWithout(text) {
+    const file = await savedSession(this.page);
+    assert.ok(!file.text.includes(text));
+});

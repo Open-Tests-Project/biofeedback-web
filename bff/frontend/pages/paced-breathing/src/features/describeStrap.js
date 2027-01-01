@@ -9,6 +9,8 @@
  * @param {(string|null)} inputs.failure - The code of the failure, when failed
  * @param {(string|null)} inputs.name - The strap's name, when it has one
  * @param {boolean} inputs.browserReady - Whether this browser can reach a strap
+ * @param {boolean} inputs.protocolReady - Whether the page has a protocol it can run
+ * @param {boolean} inputs.entryReady - Whether the participant code and the session number are both right or both empty
  * @returns {{state: string, textKey: string, values: Object, canConnect: boolean,
  *   connectAgain: boolean, canDisconnect: boolean, canStart: boolean}}
  */
@@ -65,6 +67,8 @@ module.exports = function describeStrapFeature(inputs) {
     // The circle can be followed without a strap; what cannot be done is to
     // start while a strap is half connected, since nobody could say whether
     // the breathing that follows was recorded from its start.
-    said.canStart = inSetup && !waiting;
+    // Nothing is started either when the page has no protocol it can run,
+    // or while a participant code or a session number is half typed.
+    said.canStart = inSetup && !waiting && inputs.protocolReady === true && inputs.entryReady === true;
     return said;
 };

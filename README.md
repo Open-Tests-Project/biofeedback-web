@@ -137,10 +137,11 @@ computer. It holds where the points of a person's lips and face were:
 keep it as carefully as a recording of them.
 
 This is a first page, for looking at real signals. It does not say where
-a repetition begins and ends, and it works out no measure: the project's
-rules on that are being written
+a repetition begins and ends, and it works out no measure. The project's
+rules for the measure
 ([`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec),
-`speech/spec.md`). It needs a recent Chrome or Edge. It is not a medical
+`speech/spec.md`) are in the code and held to their cases, and no page
+uses them yet: where a repetition begins and ends is in no rule. It needs a recent Chrome or Edge. It is not a medical
 device: it does not assess speech and does not treat.
 
 Both programs listen on this computer only (`127.0.0.1`), the pages on port
@@ -211,6 +212,14 @@ tokens.
   `leaveOutCloseMarks.js`, `measureRecording.js`, `beatsAgainstClock.js`,
   `findProtocolProblems.js`, `findSessionProblems.js` and `measureBlock.js`
   are held to the cases.
+- The rules on speech are the project's as well (`speech/` in
+  `open-tests-spec`), copied in the same way: the rules in words
+  (`docs/speech-spec.md`) and the cases for the opening of the lips in
+  one picture, for the record between two marks and for the
+  spatiotemporal index of a set of records. `measureLipOpening.js`,
+  `cutRecord.js` and `measureSpatiotemporalIndex.js` in
+  `bff/frontend/src/features/` are held to the cases. No page uses them
+  yet.
 
   ```sh
   python3 scripts/shared_files.py check     # the copies are the recorded ones

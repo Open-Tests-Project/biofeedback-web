@@ -467,6 +467,32 @@ recordings to put the marks on. It works out nothing itself.
 - **The camera's names are not read.** A camera can be named after its
   owner.
 
+#### The three rules on speech
+
+What is made of a recording is decided in `open-tests-spec`
+(`speech/spec.md`, of which `docs/speech-spec.md` is a copy), in three
+rules, each with cases that are copied to `tests/shared/`. Each rule is
+one function of `src/features/`, held to its cases, and no page uses
+them yet:
+
+- **The opening of the lips in one picture**
+  (`measureLipOpening.js`, with `distanceInPicture.js`): how far apart a
+  point on the upper lip and one on the lower are, in measures of the
+  face. Which points of the face the four are is the caller's to say.
+- **The record between two marks** (`cutRecord.js`): a stated number of
+  values, evenly spaced in time from one mark to the other, each on the
+  straight line between the two samples around it.
+- **The index of a set of records** (`measureSpatiotemporalIndex.js`,
+  with `steadyRecord.js`, `stretchRecord.js`, `sizeRecord.js`,
+  `spreadOf.js`, `heightOf.js` and `sumOf.js`): how much the repetitions
+  differ once each is brought to the same length and the same size.
+
+Each takes its settings from the caller and gives `{ ok: true, ... }` or
+`{ ok: false, reason }` with the reason the shared rule names. A setting
+that is left out is refused (`hasExactlyKeys.js`), and a whole number is
+one however a file wrote it (`isWholeNumber.js`), as the rules say. Where
+the marks are put is in no rule yet.
+
 #### The log of a speech recording
 
 `speech-recording-<day>T<time>Z.jsonl`, JSON Lines as the other logs,

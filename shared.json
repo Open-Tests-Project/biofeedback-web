@@ -1,6 +1,6 @@
 {
   "repository": "open-tests-spec",
-  "commit": "ec2afde0e3800ee049abaf1baf833d41122beb07",
+  "commit": "bb48b73b6c6d454f3f6a3d526698140ba9ab6950",
   "files": [
     {
       "from": "scripts/shared_files.py",
@@ -86,6 +86,26 @@
       "from": "biofeedback/examples/paced-alone.json",
       "to": "bff/tests/shared/examples/paced-alone.json",
       "sha256": "51f96141f8ec347e515cc988fcb79f36f433f0785c3fdb2351d2861da96e6f2e"
+    },
+    {
+      "from": "speech/spec.md",
+      "to": "docs/speech-spec.md",
+      "sha256": "b6c5b649bfe28b389189f0a371e88eafd0c77b52998af1426ea616980b3c6280"
+    },
+    {
+      "from": "speech/cases/lip-opening-cases.json",
+      "to": "bff/tests/shared/lip-opening-cases.json",
+      "sha256": "48f11598a810b4391431ff0119c60a29fb8db4d66378141042cce78b1d33c039"
+    },
+    {
+      "from": "speech/cases/record-cut-cases.json",
+      "to": "bff/tests/shared/record-cut-cases.json",
+      "sha256": "6de1f7909b718de47ba55e1799c59ebdcac80f84f0d070efc136ef0442367b34"
+    },
+    {
+      "from": "speech/cases/spatiotemporal-index-cases.json",
+      "to": "bff/tests/shared/spatiotemporal-index-cases.json",
+      "sha256": "0b1234cfc55409cc87ff62015c24457cd146add733c460ec1fcf112cb8a9d489"
     }
   ]
 }

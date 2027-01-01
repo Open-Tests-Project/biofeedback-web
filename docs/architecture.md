@@ -109,7 +109,12 @@ elements_registry_factory.js   a page's elements by name
 helpers.js                     results
 drivers/                       http.js (actions), browser.js (what the browser can do),
                                bluetooth.js (a heart-rate sensor), download.js (a file to keep),
-                               screen.js (the screen kept on)
+                               screen.js (the screen kept on), media.js (the camera and the
+                               microphone), video.js (a camera's pictures, one by one),
+                               faceTracker.js (the points of a face), loudness.js and
+                               loudness.worklet.js (how loud the microphone is), bytes.js
+                               (a file of this server, and its hash)
+models/                        the face tracker's model, with where it is from
 utils/                         i18n.js
 style/                         tokens.css (from open-tests-spec), base.css
 src/services|features|jobs     what more than one page uses
@@ -392,6 +397,102 @@ is the session file, whose format is in `open-tests-spec`; the pacer's
 times are the protocol file's. The circle's shape, its motion and its
 smallest size are still the page's own and are said in the log alone.
 
+### The speech recording (`pages/speech-recording`)
+
+A person says one phrase several times in front of the camera and the
+microphone, and the page keeps, moment by moment, where their lips were
+and how loud their voice was. It is the first step towards the
+spatiotemporal index of `open-tests-spec` (`speech/spec.md`), which is
+worked out from repetitions that are already cut out: this page gives the
+recordings to put the marks on. It works out nothing itself.
+
+- **Numbers only.** A picture is worked on in the page and then gone; the
+  sound never leaves the browser's audio thread. What is kept of a
+  picture is 50 points of the face, and of the sound how loud each
+  hundredth of a second was. The log holds no picture and no sound.
+- **Nothing is asked of another computer.** The face tracker is
+  MediaPipe's Face Landmarker (`@mediapipe/tasks-vision`). Its loader,
+  its WebAssembly and its model are copied into the build as they are
+  (`frontend/webpack.config.js`, `pages/speech-recording/assets.js`,
+  `frontend/models/`) and served by this server. **The package is held at
+  version 0.10.35 on purpose:** from 1.0.0 on it sends figures about its
+  use to its maker once a minute, with no way to switch that off, and its
+  own notice asks for the consent of whoever uses the page. A unit test
+  holds the version and looks in the package's program for an address to
+  send to; and every scenario of every page fails when the page asks
+  anything of a computer that is not this server (`tests/hooks.js`).
+- **The tracker works on the processor**, not on the graphics card: the
+  two do not give the same numbers, and the processor gives the same ones
+  on every computer. The log says which package, which version and which
+  model (the SHA-256 of the bytes the tracker was handed) a recording was
+  made with.
+- **The points kept** are the 40 of the lips as the tracker's own list
+  names them, and ten that say where the head is (the corners of the
+  eyes, between the eyes, the tip of the nose, the chin, the top of the
+  forehead, the sides of the face), each as the tracker gave it: `x` and
+  `y` as shares of the picture's width and height, `z` its guess of the
+  depth. With them, the 16 numbers of the tracker's matrix of the head.
+  Which of them make "how far the lips are apart" is a rule still to be
+  written in `open-tests-spec`; what the page shows under "Lips apart by"
+  is for the eye and is not in the log.
+- **Every picture the browser shows is tracked**, recording or not, so
+  that a person sees whether the camera finds their mouth before they
+  start. The browser says when it has a new picture
+  (`requestVideoFrameCallback`) and numbers them; the next is asked for
+  only when the one before is done, so a slow computer skips pictures
+  and does not fall behind. A step of more than one in the numbers is a
+  picture that went by untracked: the page counts them, and the log
+  keeps the numbers.
+- **The sound is measured in the audio thread**
+  (`drivers/loudness.worklet.js`), in windows that follow one another
+  with no sample between them and none in two: for each, the root of the
+  mean of the squares of its samples, its largest sample, and the count
+  of its first sample. A hundred windows a second; at a rate a hundred
+  does not divide, nothing is measured. The microphone is asked for with
+  none of the browser's changes for calls (echo and noise taken out,
+  loudness evened), which would change the very thing that is measured;
+  what the browser says it gives is shown and kept.
+- **Two clocks.** A picture's times are of the page's clock
+  (`performance.now()`); a window of sound is placed by the browser's
+  count of samples, which is exact but is another clock. Once a second
+  while a recording runs, and at its start and end, the log keeps how the
+  browser says the two stand to each other. **How a picture and a window
+  are held against each other is not settled**: the log keeps every time
+  the browser tells, and a rule will choose.
+- **A recording is of a phrase that is written down**: with none typed,
+  nothing is started.
+- **The camera's names are not read.** A camera can be named after its
+  owner.
+
+#### The log of a speech recording
+
+`speech-recording-<day>T<time>Z.jsonl`, JSON Lines as the other logs,
+with the same first line but for its `format`,
+`open-tests/biofeedback-speech-recording-log`, and the same `visibility`
+lines. Its own lines:
+
+| `type` | When | What else it holds |
+|---|---|---|
+| `asked` | "Turn on" was pressed | `video`, `audio`: what the page asked the browser for |
+| `camera-on` | the browser gave both | `video`: `width`, `height`, `frameRate`; `audio`: `sampleRate`, `channelCount`, `echoCancellation`, `noiseSuppression`, `autoGainControl`, `latency` (each `null` when the browser does not say) |
+| `tracker-ready` | the face tracker runs | `package`, `packageVersion`, `delegate` (`CPU`), `modelSHA256`, `confidences` (`detection`, `presence`, `tracking`), `points`: the numbers of the 50 points kept, in the order every picture has them; `loadMs` |
+| `meter-ready` | the sound is measured | `sampleRate`, `windowSamples` |
+| `recording-started` | "Start" was pressed | `number`: which recording of this page, from 1; `phrase` |
+| `clock` | at the start and the end of a recording, and every second between | `contextTime`, `performanceTime`: which moment of the sound, in seconds, the browser says is reaching the loudspeaker at which moment of the page's clock; `currentTime`; `baseLatency`, `outputLatency` (seconds, or `null`) |
+| `picture` | a picture of a recording was tracked | `presented`: the browser's number of the picture; `captureTime`, `presentationTime`, `mediaTime` (each `null` when the browser does not say); `width`, `height`; `trackMs`: how long the tracking took; `points`: 50 of `[x, y, z]`, or `null` when no face was found; `matrix`: 16 numbers, or `null` |
+| `loudness` | a window of sound of a recording was measured | `frame`: the count of its first sample; `rms`, `peak`: between 0 and 1 |
+| `recording-ended` | a recording ended | `number`; `reason`: `stopped`, `turned-off`, or why it was lost |
+| `off` | "Turn off" was pressed | |
+| `lost` | the camera or the microphone stopped by itself | `reason` |
+| `failed` | something did not start, or the tracker stopped | `reason` |
+
+`t` of a `picture` is when the page was told of it; of a `loudness`, when
+the measure reached the page, which is later than the sound by an amount
+that changes: the window's place in time is its `frame`. This is a first
+format, kept in this repository. It holds where the points of a person's
+lips and face were, and is to be kept as carefully as a recording of
+them.
+
 ## What keeps other sites out
 
 A program that listens on your own computer can be reached by any website
@@ -416,6 +517,13 @@ reach it, it needs accounts.
   so a run never meets a server you have running.
 - A step names an element by its key in `selectors.json` and a text by its
   key in `locales`.
+- No test needs a camera or a microphone either.
+  `tests/helpers/installFakeCamera.js` answers the page that asks for
+  them with a drawing and a steady tone made in the page; the face
+  tracker and the measure of the sound then run as they do for a person.
+  The drawing has no face: what a picture with a face keeps is in the
+  unit tests, and whether the tracker finds a real mouth is tried by a
+  person.
 - No test needs a sensor. `tests/helpers/installFakeStrap.js` is what a
   browser's Bluetooth gives a page, made of plain objects: the unit tests
   put it in `navigator.bluetooth` under Node, and the features hand it to

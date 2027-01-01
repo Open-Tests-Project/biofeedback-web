@@ -10,6 +10,7 @@ module.exports = {
         HOME: "/",
         SENSOR_CHECK: "/sensor-check",
         PACED_BREATHING: "/paced-breathing",
+        SPEECH_RECORDING: "/speech-recording",
         ACTION: "/api/action/:action",
         PUBLIC: "/public/"
     },

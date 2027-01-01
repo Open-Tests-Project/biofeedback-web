@@ -73,7 +73,10 @@ BeforeAll(async function startEverything() {
     await startPages("apiRuns", api.url);
     await startPages("apiDoesNotRun", "http://127.0.0.1:" + await unusedPort());
 
-    const options = { headless: true, args: process.env.CI ? ["--no-sandbox"] : [] };
+    // On a computer with no graphics card (the one GitHub runs this on)
+    // Chrome draws by a program of its own only when told to, and the
+    // face tracker needs a picture drawn before it can read it.
+    const options = { headless: true, args: process.env.CI ? ["--no-sandbox", "--enable-unsafe-swiftshader"] : [] };
     if (process.env.CHROME_PATH) {
         options.executablePath = process.env.CHROME_PATH;
     } else {
@@ -100,6 +103,7 @@ setWorldConstructor(function World() {
     this.language = "en";
     this.page = null;
     this.failures = [];
+    this.askedElsewhere = [];
     this.urlOf = function urlOf(name) {
         return shared.urls[name];
     };
@@ -108,6 +112,13 @@ setWorldConstructor(function World() {
 //=====================
 // Every scenario has a browser of its own, with nothing kept from another,
 // and fails when the page's script threw, whatever its steps looked at.
+//
+// It fails as well when the page asked anything of a computer that is not
+// one of the two servers of the pages started here: what a person does on
+// these pages stays on their computer, and a package that sends figures
+// about its use somewhere (as the face tracker's does from its version
+// 1.0.0 on) would be seen here. Addresses that name no computer (data:,
+// blob:, about:) are the page's own.
 //======================
 Before(async function openBrowser() {
     this.context = await shared.browser.createBrowserContext();
@@ -116,11 +127,27 @@ Before(async function openBrowser() {
     this.page.on("pageerror", function keep(error) {
         failures.push(String(error && error.message ? error.message : error));
     });
+    const askedElsewhere = this.askedElsewhere;
+    const own = Object.keys(shared.urls).map(function address(name) {
+        return shared.urls[name] + "/";
+    });
+    this.page.on("request", function look(request) {
+        const asked = request.url();
+        const ours = own.some(function begins(address) {
+            return asked.startsWith(address);
+        });
+        if (!ours && !/^(data|blob|about):/.test(asked)) {
+            askedElsewhere.push(asked);
+        }
+    });
 });
 
 After(async function closeBrowser() {
     await this.context.close();
     if (this.failures.length > 0) {
         throw new Error("The page's script failed: " + this.failures.join("; "));
+    }
+    if (this.askedElsewhere.length > 0) {
+        throw new Error("The page asked another computer: " + this.askedElsewhere.join("; "));
     }
 });

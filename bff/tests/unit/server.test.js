@@ -26,6 +26,8 @@ function publicDir(manifest) {
         fs.writeFileSync(path.join(folder, "sensor-check_abc.css"), "/* style */");
         fs.writeFileSync(path.join(folder, "paced-breathing_abc.js"), "// script");
         fs.writeFileSync(path.join(folder, "paced-breathing_abc.css"), "/* style */");
+        fs.writeFileSync(path.join(folder, "speech-recording_abc.js"), "// script");
+        fs.writeFileSync(path.join(folder, "speech-recording_abc.css"), "/* style */");
     }
     return folder;
 }
@@ -36,7 +38,8 @@ function configWith(changes) {
         PUBLIC_DIR: publicDir({
             "home.js": "home_abc.js", "home.css": "home_abc.css",
             "sensor-check.js": "sensor-check_abc.js", "sensor-check.css": "sensor-check_abc.css",
-            "paced-breathing.js": "paced-breathing_abc.js", "paced-breathing.css": "paced-breathing_abc.css"
+            "paced-breathing.js": "paced-breathing_abc.js", "paced-breathing.css": "paced-breathing_abc.css",
+            "speech-recording.js": "speech-recording_abc.js", "speech-recording.css": "speech-recording_abc.css"
         })
     }, changes);
 }
@@ -108,7 +111,7 @@ test("the paced breathing is handed its protocol file with the hash of the file'
     assert.match(page.body, /<input type="text" id="participant-input"[^>]*>/);
     assert.match(page.body, /<input type="text" id="session-number-input"[^>]*>/);
     assert.match(page.body, /<button type="button" id="save-session-button" disabled>Save the session<\/button>/);
-    for (const address of ["/", "/sensor-check"]) {
+    for (const address of ["/", "/sensor-check", "/speech-recording"]) {
         const other = await server.inject({ method: "GET", url: address, headers: local });
         assert.equal(handedBy(other).protocol, null, address);
     }
@@ -134,6 +137,31 @@ test("the page of the sensor check is given with its own script, its texts and t
     assert.match(home.body, /<a id="sensor-check-link" href="\/sensor-check">Check a sensor<\/a>/);
     const italian = await server.inject({ method: "GET", url: "/sensor-check?lang=it", headers: local });
     assert.match(italian.body, /Collega una fascia/);
+    await server.close();
+});
+
+test("the page of the speech recording is given with its own script and texts, and the camera off", async function () {
+    const server = await buildServer({ config: configWith({}) });
+    const page = await server.inject({ method: "GET", url: "/speech-recording", headers: local });
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /<script src="\/public\/speech-recording_abc\.js" defer><\/script>/);
+    assert.match(page.body, /<link rel="stylesheet" href="\/public\/speech-recording_abc\.css">/);
+    assert.match(page.body, /<a href="\/">/);
+    assert.ok(!/\[[a-z_]+\]/.test(page.body));
+    // Nothing can be pressed before the page's script has looked at the browser.
+    assert.equal((page.body.match(/<button /g) || []).length, 5);
+    assert.equal((page.body.match(/<button [^>]*disabled>/g) || []).length, 5);
+    // What the camera sees is shown without its sound, and is named for who cannot see it.
+    assert.match(page.body, /<video class="preview" id="preview" muted playsinline aria-label="What the camera sees"><\/video>/);
+    assert.match(page.body, /<input type="text" id="phrase-input" autocomplete="off" maxlength="200">/);
+    const handed = JSON.parse(page.body.match(/<script type="application\/json" id="client-data">(.*)<\/script>/)[1]);
+    assert.equal(handed.texts.speech_turn_on, "Turn on");
+    assert.equal(handed.protocol, null);
+    // The home page links to it.
+    const home = await server.inject({ method: "GET", url: "/", headers: local });
+    assert.match(home.body, /<a id="speech-recording-link" href="\/speech-recording">Record a phrase<\/a>/);
+    const italian = await server.inject({ method: "GET", url: "/speech-recording?lang=it", headers: local });
+    assert.match(italian.body, /Registra una frase/);
     await server.close();
 });
 

@@ -116,6 +116,33 @@ strap ([its format](docs/architecture.md#the-log-of-a-paced-breathing)).
 Breathe gently and stop if you feel dizzy or unwell. The page is not a
 medical device and not a treatment.
 
+### Record a phrase
+
+<http://127.0.0.1:4300/speech-recording> records what a person's lips do
+and how loud their voice is while they say one phrase several times. Turn
+the camera and the microphone on, wait until the page says a face is
+seen, type the phrase, press **Start**, say the phrase ten times or more
+with a pause after each, and press **Stop**. **Save the log** writes what
+was recorded
+([its format](docs/architecture.md#the-log-of-a-speech-recording)).
+
+**The page keeps numbers, and no picture and no sound.** Each picture of
+the camera is looked at in the page, 50 points of the lips and the face
+are kept of it, and the picture is gone. Of the sound, how loud each
+hundredth of a second was is kept. Nothing is sent anywhere: the program
+that finds the face (MediaPipe's Face Landmarker) and its model are files
+of this server, and the version of it used here is the last that sends
+no figures about its use to its maker. The log is a file on your
+computer. It holds where the points of a person's lips and face were:
+keep it as carefully as a recording of them.
+
+This is a first page, for looking at real signals. It does not say where
+a repetition begins and ends, and it works out no measure: the project's
+rules on that are being written
+([`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec),
+`speech/spec.md`). It needs a recent Chrome or Edge. It is not a medical
+device: it does not assess speech and does not treat.
+
 Both programs listen on this computer only (`127.0.0.1`), the pages on port
 4300 and the API on 4310. To change that, copy `.env.example` to `.env` in
 `api/` or `bff/` and edit it.
@@ -207,3 +234,9 @@ a lost packet is known, so that a run can end there.
 ## Licence
 
 [MIT](LICENSE).
+
+The model of the face tracker, `bff/frontend/models/face_landmarker.task`,
+is Google's and not this project's, under the Apache License 2.0
+([where it is from](bff/frontend/models/README.md)). The tracker itself,
+`@mediapipe/tasks-vision`, is a package under the same licence and is not
+kept in this repository.

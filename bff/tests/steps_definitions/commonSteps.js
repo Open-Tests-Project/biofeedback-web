@@ -161,30 +161,35 @@ Given("a browser that has no Bluetooth", function noBluetooth() {
     this.strapOptions = { bluetooth: false };
 });
 
+// What a page hands over as a file is kept in window.__saved and not
+// written to the disk. The function stands alone: it is handed to the
+// page as it is, before the page's script runs.
+function keepSavedFiles() {
+    window.__saved = [];
+    const makeAddress = URL.createObjectURL;
+    URL.createObjectURL = function createObjectURL(blob) {
+        const saved = { name: null, text: null };
+        window.__saved.push(saved);
+        blob.text().then(function keep(text) {
+            saved.text = text;
+        });
+        return makeAddress.call(URL, blob);
+    };
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function clickLink() {
+        if (this.download !== "" && window.__saved.length > 0) {
+            window.__saved[window.__saved.length - 1].name = this.download;
+            return undefined;
+        }
+        return click.call(this);
+    };
+}
+
 // Opens a page that connects a strap, with the pretended one in place.
 async function openPageWithStrap(world, pageName) {
     world.pageName = pageName;
     await world.page.evaluateOnNewDocument(installFakeStrap, world.strapOptions);
-    await world.page.evaluateOnNewDocument(function keepSavedFiles() {
-        window.__saved = [];
-        const makeAddress = URL.createObjectURL;
-        URL.createObjectURL = function createObjectURL(blob) {
-            const saved = { name: null, text: null };
-            window.__saved.push(saved);
-            blob.text().then(function keep(text) {
-                saved.text = text;
-            });
-            return makeAddress.call(URL, blob);
-        };
-        const click = HTMLAnchorElement.prototype.click;
-        HTMLAnchorElement.prototype.click = function clickLink() {
-            if (this.download !== "" && window.__saved.length > 0) {
-                window.__saved[window.__saved.length - 1].name = this.download;
-                return undefined;
-            }
-            return click.call(this);
-        };
-    });
+    await world.page.evaluateOnNewDocument(keepSavedFiles);
     const response = await world.page.goto(world.pagesUrl + "/" + pageName, { waitUntil: "load" });
     assert.equal(response.status(), 200);
     world.language = await world.page.evaluate(function readLanguage() {
@@ -686,4 +691,191 @@ Then("the saved file's blocks are {string}", async function fileBlocks(written) 
     }).map(function said(line) {
         return [line.number, line.blockId, line.kind].join(" ");
     }).join(", "), written);
+});
+
+//=====================
+// The speech recording. Its camera and its microphone are pretended:
+// before the page's script runs, the page is given
+// tests/helpers/installFakeCamera.js in place of what the browser answers
+// a page that asks for them. Everything after the asking is real: the
+// face tracker and the measure of the sound run in the browser as they do
+// for a person, from the files of this server.
+//======================
+const installFakeCamera = require(path.resolve(process.cwd(), "tests", "helpers", "installFakeCamera"));
+
+Given("a camera and a microphone are there", function cameraThere() {
+    this.pagesUrl = this.urlOf("apiRuns");
+    this.cameraOptions = {};
+});
+
+Given("the browser will answer the asking with {string}", function cameraRefused(errorName) {
+    this.cameraOptions.refuse = errorName;
+});
+
+Given("a browser that has no camera to ask for", function noCamera() {
+    this.pagesUrl = this.urlOf("apiRuns");
+    this.cameraOptions = { media: false };
+});
+
+When("I open the speech recording", async function openSpeechRecording() {
+    this.pageName = "speech-recording";
+    await this.page.evaluateOnNewDocument(installFakeCamera, this.cameraOptions);
+    await this.page.evaluateOnNewDocument(keepSavedFiles);
+    const response = await this.page.goto(this.pagesUrl + "/speech-recording", { waitUntil: "load" });
+    assert.equal(response.status(), 200);
+    this.language = await this.page.evaluate(function readLanguage() {
+        return document.documentElement.lang;
+    });
+    // The page has looked at the browser: either the camera can be turned
+    // on, or the notice says why not.
+    await this.page.waitForFunction(function looked(buttonSelector, noticeSelector) {
+        return document.querySelector(buttonSelector).disabled === false || document.querySelector(noticeSelector).hidden === false;
+    }, { timeout: 8000 }, selectorOf(this.pageName, "turn_on_button"), selectorOf(this.pageName, "browser_notice"));
+});
+
+// Real time: the pictures and the sound come when the browser gives them.
+When("I wait {float} second(s)", async function waitSeconds(seconds) {
+    await new Promise(function later(resolve) {
+        setTimeout(resolve, seconds * 1000);
+    });
+});
+
+When("the camera stops by itself", async function cameraStops() {
+    await this.page.evaluate(function unplug() {
+        window.__camera.unplug();
+    });
+});
+
+Then("the camera and the microphone were given back", async function cameraGivenBack() {
+    await this.page.waitForFunction(function stopped() {
+        return window.__camera.allStopped();
+    }, { timeout: 8000 });
+});
+
+Then("the camera and the microphone were asked for {int} time(s)", async function cameraAsked(times) {
+    const asked = await this.page.evaluate(function readAsked() {
+        return window.__camera.asked;
+    });
+    assert.equal(asked.length, times);
+    // The sound is asked for as the microphone gives it, with none of the browser's changes.
+    for (const one of asked) {
+        assert.deepEqual(one.audio, { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 });
+        assert.equal(typeof one.video, "object");
+    }
+});
+
+Then("the saved file's types, each once, are {string}", async function fileTypesOnce(types) {
+    const file = await savedFile(this.page);
+    const seen = [];
+    for (const line of file.lines.slice(1)) {
+        if (!seen.includes(line.type)) {
+            seen.push(line.type);
+        }
+    }
+    assert.equal(seen.join(", "), types);
+});
+
+Then("the saved file has more than {int} lines of the type {string}", async function fileManyLinesOfType(count, type) {
+    const file = await savedFile(this.page);
+    const found = file.lines.filter(function ofType(line) {
+        return line.type === type;
+    }).length;
+    assert.ok(found > count, type + ": " + found);
+});
+
+//=====================
+// What a recording's lines hold, and that they hold nothing else: no
+// picture and no sound, only numbers. The pretended camera shows no face,
+// so every picture has no points; what a picture with a face keeps is in
+// the unit tests.
+//======================
+Then("the saved recording holds numbers only, in windows of sound that follow one another", async function recordingNumbersOnly() {
+    const file = await savedFile(this.page);
+    const lines = file.lines;
+    const meter = lines.find(function isMeter(line) {
+        return line.type === "meter-ready";
+    });
+    assert.ok(Number.isInteger(meter.windowSamples) && meter.windowSamples * 100 === meter.sampleRate);
+    const started = lines.findIndex(function isStart(line) {
+        return line.type === "recording-started";
+    });
+    const ended = lines.findIndex(function isEnd(line) {
+        return line.type === "recording-ended";
+    });
+    assert.ok(started > 0 && ended > started);
+
+    const pictures = lines.filter(function isPicture(line) {
+        return line.type === "picture";
+    });
+    const windows = lines.filter(function isWindow(line) {
+        return line.type === "loudness";
+    });
+    // Every picture and every window of sound is between the start and the end.
+    for (const line of pictures.concat(windows)) {
+        const at = lines.indexOf(line);
+        assert.ok(at > started && at < ended, line.type);
+    }
+    for (const picture of pictures) {
+        assert.deepEqual(Object.keys(picture), ["type", "t", "presented", "captureTime", "presentationTime", "mediaTime", "width", "height", "trackMs", "points", "matrix"]);
+        assert.equal(picture.points, null);
+        assert.equal(picture.matrix, null);
+        assert.equal(picture.width, 640);
+        assert.equal(picture.height, 480);
+        assert.ok(picture.trackMs >= 0);
+    }
+    for (let index = 1; index < pictures.length; index += 1) {
+        assert.ok(pictures[index].t > pictures[index - 1].t);
+        assert.ok(pictures[index].presented > pictures[index - 1].presented);
+    }
+    for (const window of windows) {
+        assert.deepEqual(Object.keys(window), ["type", "t", "frame", "rms", "peak"]);
+        // The pretended tone: a tenth of the loudest at its top, and that over the root of two all along.
+        assert.ok(Math.abs(window.peak - 0.1) < 0.005, "peak " + window.peak);
+        assert.ok(Math.abs(window.rms - 0.1 / Math.SQRT2) < 0.005, "rms " + window.rms);
+    }
+    for (let index = 1; index < windows.length; index += 1) {
+        assert.equal(windows[index].frame - windows[index - 1].frame, meter.windowSamples);
+    }
+    // The two clocks are written at the start, at the end, and in between.
+    const clocks = lines.filter(function isClock(line) {
+        return line.type === "clock";
+    });
+    assert.ok(clocks.length >= 2);
+    assert.equal(lines[started + 1].type, "clock");
+    assert.equal(lines[ended - 1].type, "clock");
+    for (const clock of clocks) {
+        assert.deepEqual(Object.keys(clock), ["type", "t", "contextTime", "performanceTime", "currentTime", "baseLatency", "outputLatency"]);
+    }
+});
+
+Then("the saved file says which tracker ran and with which model", async function fileTracker() {
+    const file = await savedFile(this.page);
+    const tracker = file.lines.find(function isTracker(line) {
+        return line.type === "tracker-ready";
+    });
+    const model = fs.readFileSync(path.resolve(process.cwd(), "frontend", "models", "face_landmarker.task"));
+    assert.equal(tracker.package, "@mediapipe/tasks-vision");
+    assert.equal(tracker.packageVersion, require(path.resolve(process.cwd(), "package.json")).dependencies["@mediapipe/tasks-vision"]);
+    assert.equal(tracker.delegate, "CPU");
+    assert.equal(tracker.modelSHA256, require("node:crypto").createHash("sha256").update(model).digest("hex"));
+    assert.deepEqual(tracker.confidences, { detection: 0.5, presence: 0.5, tracking: 0.5 });
+    assert.equal(tracker.points.length, 50);
+    assert.ok(tracker.loadMs > 0);
+    const camera = file.lines.find(function isCamera(line) {
+        return line.type === "camera-on";
+    });
+    assert.deepEqual(Object.keys(camera), ["type", "t", "video", "audio"]);
+    assert.deepEqual(Object.keys(camera.video), ["width", "height", "frameRate"]);
+    assert.deepEqual(Object.keys(camera.audio), ["sampleRate", "channelCount", "echoCancellation", "noiseSuppression", "autoGainControl", "latency"]);
+});
+
+Then("the page shown is the speech recording", async function shownSpeechRecording() {
+    await this.page.waitForFunction(function there() {
+        return location.pathname === "/speech-recording" && document.querySelector("h1") !== null;
+    }, { timeout: 8000 });
+    const title = await this.page.evaluate(function readTitle() {
+        return document.querySelector("h1").textContent;
+    });
+    assert.equal(title, textOf("speech-recording", this.language, "speech_title"));
+    this.pageName = "speech-recording";
 });

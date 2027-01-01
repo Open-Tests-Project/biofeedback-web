@@ -1,0 +1,57 @@
+<main class="page">
+  <header class="page-header">
+    <p class="back"><a href="{{links.home}}">{{_t "speech_back"}}</a></p>
+    <h1>{{_t "speech_title"}}</h1>
+    <p class="page-lead">{{_t "speech_lead"}}</p>
+  </header>
+
+  <p class="notice" id="browser-notice" role="alert" hidden></p>
+
+  <section class="card" aria-labelledby="camera-heading">
+    <h2 id="camera-heading">{{_t "speech_camera_heading"}}</h2>
+    <div class="controls">
+      <button type="button" id="turn-on-button" disabled>{{_t "speech_turn_on"}}</button>
+      <button type="button" id="turn-off-button" class="quiet" disabled>{{_t "speech_turn_off"}}</button>
+    </div>
+    <p class="status" id="state-status" data-state="waiting" aria-live="polite">{{_t "speech_state_idle"}}</p>
+    <video class="preview" id="preview" muted playsinline aria-label="{{_t "speech_preview_label"}}"></video>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "speech_camera_label"}}</dt><dd id="camera-facts">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_microphone_label"}}</dt><dd id="microphone-facts">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_processing_label"}}</dt><dd id="processing-facts">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_tracker_label"}}</dt><dd id="tracker-facts">{{_t "speech_unknown"}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="live-heading">
+    <h2 id="live-heading">{{_t "speech_live_heading"}}</h2>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "speech_face_label"}}</dt><dd id="live-face">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_lips_label"}}</dt><dd id="live-lips">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_level_label"}}</dt><dd id="live-level">{{_t "speech_unknown"}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="recording-heading">
+    <h2 id="recording-heading">{{_t "speech_recording_heading"}}</h2>
+    <label class="field"><span>{{_t "speech_phrase_label"}}</span><input type="text" id="phrase-input" autocomplete="off" maxlength="200"></label>
+    <div class="controls">
+      <button type="button" id="start-button" disabled>{{_t "speech_start"}}</button>
+      <button type="button" id="stop-button" class="quiet" disabled>{{_t "speech_stop"}}</button>
+    </div>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "speech_duration_label"}}</dt><dd id="tally-duration">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_pictures_label"}}</dt><dd id="tally-pictures">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_without_face_label"}}</dt><dd id="tally-without-face">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_not_given_label"}}</dt><dd id="tally-not-given">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_track_label"}}</dt><dd id="tally-track">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_windows_label"}}</dt><dd id="tally-windows">{{_t "speech_unknown"}}</dd></div>
+    </dl>
+    <div class="controls">
+      <button type="button" id="save-button" class="quiet" disabled>{{_t "speech_save"}}</button>
+    </div>
+    <p class="page-note">{{_t "speech_log_note"}}</p>
+  </section>
+
+  <p class="page-note">{{_t "speech_note"}}</p>
+</main>

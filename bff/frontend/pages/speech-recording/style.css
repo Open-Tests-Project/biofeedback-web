@@ -1,0 +1,30 @@
+/* The speech recording: what is its own beside what every page shares. */
+
+/* What the camera sees, as in a mirror: a person who moves to the left
+   sees themselves move to the left. Only what is shown is turned; the
+   points in the log are the camera's. */
+.preview {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1);
+  background: var(--interface-grouped);
+  border: 1px solid var(--interface-border);
+  border-radius: 8px;
+}
+
+/* The phrase: under its name, and as wide as the card. */
+.field { display: grid; gap: calc(var(--gap) / 4); font-size: 0.875rem; color: var(--interface-text-secondary); }
+
+.field input {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--interface-text);
+  background: var(--interface-page);
+  border: 1px solid var(--interface-border);
+  border-radius: 8px;
+  padding: 0.5rem 0.625rem;
+  min-width: 0;
+}

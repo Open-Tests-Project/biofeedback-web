@@ -31,9 +31,10 @@ module.exports = async function webRoutes(fastify, config) {
     const pages = [
         { path: PATHS.HOME, page: "home", protocol: null },
         { path: PATHS.SENSOR_CHECK, page: "sensor-check", protocol: null },
-        { path: PATHS.PACED_BREATHING, page: "paced-breathing", protocol: "paced-breathing-six" }
+        { path: PATHS.PACED_BREATHING, page: "paced-breathing", protocol: "paced-breathing-six" },
+        { path: PATHS.SPEECH_RECORDING, page: "speech-recording", protocol: null }
     ];
-    const links = { home: PATHS.HOME, sensorCheck: PATHS.SENSOR_CHECK, pacedBreathing: PATHS.PACED_BREATHING };
+    const links = { home: PATHS.HOME, sensorCheck: PATHS.SENSOR_CHECK, pacedBreathing: PATHS.PACED_BREATHING, speechRecording: PATHS.SPEECH_RECORDING };
 
     for (const entry of pages) {
         fastify.get(entry.path, { schema: schema }, async function pageHandler(request, reply) {

@@ -11,6 +11,21 @@ module.exports = {
     newId: function newId() {
         return crypto.randomUUID();
     },
+    //=====================
+    // Whether a page can record a camera and a microphone here: the
+    // browser gives both only at a secure address, says when each picture
+    // is shown only where it has requestVideoFrameCallback, and measures
+    // sound apart from the page only where it has an audio thread a page
+    // can program (AudioWorklet).
+    //======================
+    readRecordingAbilities: function readRecordingAbilities() {
+        return {
+            isSecureContext: window.isSecureContext === true,
+            hasMedia: typeof navigator.mediaDevices === "object" && navigator.mediaDevices !== null && typeof navigator.mediaDevices.getUserMedia === "function",
+            hasPictureTimes: typeof HTMLVideoElement === "function" && typeof HTMLVideoElement.prototype.requestVideoFrameCallback === "function",
+            hasAudioThread: typeof AudioContext === "function" && typeof AudioWorkletNode === "function"
+        };
+    },
     readAbilities: async function readAbilities() {
         const hasBluetooth = typeof navigator.bluetooth === "object" && navigator.bluetooth !== null;
         let bluetoothAvailable = false;

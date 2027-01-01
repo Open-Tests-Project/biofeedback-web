@@ -3,5 +3,6 @@
   "api_status": "#api-status",
   "browser_status": "#browser-status",
   "sensor_check_link": "#sensor-check-link",
-  "paced_breathing_link": "#paced-breathing-link"
+  "paced_breathing_link": "#paced-breathing-link",
+  "speech_recording_link": "#speech-recording-link"
 }

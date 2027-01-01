@@ -104,6 +104,7 @@ setWorldConstructor(function World() {
     this.page = null;
     this.failures = [];
     this.askedElsewhere = [];
+    this.complaints = [];
     this.urlOf = function urlOf(name) {
         return shared.urls[name];
     };
@@ -127,6 +128,13 @@ Before(async function openBrowser() {
     this.page.on("pageerror", function keep(error) {
         failures.push(String(error && error.message ? error.message : error));
     });
+    // What the browser wrote as an error, kept to be said when the scenario fails.
+    const complaints = this.complaints;
+    this.page.on("console", function keep(message) {
+        if (message.type() === "error" && complaints.length < 10) {
+            complaints.push(message.text().slice(0, 300));
+        }
+    });
     const askedElsewhere = this.askedElsewhere;
     const own = Object.keys(shared.urls).map(function address(name) {
         return shared.urls[name] + "/";
@@ -142,7 +150,32 @@ Before(async function openBrowser() {
     });
 });
 
-After(async function closeBrowser() {
+//=====================
+// A scenario that failed says what the page was saying then, since a step
+// tells only what it looked at: the texts the page reads out (its state)
+// and what the browser wrote as an error.
+//======================
+async function sayWhatThePageSaid(world) {
+    let saying = [];
+    try {
+        saying = await world.page.evaluate(function readOut() {
+            return Array.from(document.querySelectorAll("[aria-live]")).map(function said(element) {
+                return element.textContent.trim();
+            }).filter(function notEmpty(text) {
+                return text !== "";
+            });
+        });
+    } catch (error) {
+        saying = ["(the page could not be read)"];
+    }
+    console.log("\nWhen the scenario failed the page said: " + JSON.stringify(saying)
+        + "; the browser's errors: " + JSON.stringify(world.complaints));
+}
+
+After(async function closeBrowser(scenario) {
+    if (scenario.result.status === "FAILED") {
+        await sayWhatThePageSaid(this);
+    }
     await this.context.close();
     if (this.failures.length > 0) {
         throw new Error("The page's script failed: " + this.failures.join("; "));

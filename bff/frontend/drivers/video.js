@@ -8,6 +8,12 @@
 // (requestVideoFrameCallback) and what it knows about it. Every time is
 // of the clock of performance.now(), in milliseconds since the page was
 // opened. A hidden page is shown no picture, and so is told of none.
+//
+// Every picture that is told is later than the one told before it. A
+// browser that is short of time can name the same moment for two
+// pictures; the second is passed over, and shows afterwards as a step in
+// the browser's count of pictures. Whoever works on the pictures in
+// order, as a face tracker does, is stopped by a time that stands still.
 //======================
 
 // One number the browser tells about a picture, or null when it does not.
@@ -45,20 +51,23 @@ module.exports = {
     // and does not fall behind.
     //======================
     watch: function watch(inputs) {
-        const watching = { video: inputs.video, handle: null, stopped: false };
+        const watching = { video: inputs.video, handle: null, stopped: false, last: null };
         function next(now, metadata) {
             if (watching.stopped) {
                 return;
             }
-            inputs.onPicture({
-                at: now,
-                presented: told(metadata, "presentedFrames"),
-                captureTime: told(metadata, "captureTime"),
-                presentationTime: told(metadata, "presentationTime"),
-                mediaTime: told(metadata, "mediaTime"),
-                width: told(metadata, "width"),
-                height: told(metadata, "height")
-            });
+            if (watching.last === null || now > watching.last) {
+                watching.last = now;
+                inputs.onPicture({
+                    at: now,
+                    presented: told(metadata, "presentedFrames"),
+                    captureTime: told(metadata, "captureTime"),
+                    presentationTime: told(metadata, "presentationTime"),
+                    mediaTime: told(metadata, "mediaTime"),
+                    width: told(metadata, "width"),
+                    height: told(metadata, "height")
+                });
+            }
             if (!watching.stopped) {
                 watching.handle = inputs.video.requestVideoFrameCallback(next);
             }

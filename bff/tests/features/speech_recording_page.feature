@@ -64,7 +64,7 @@ Feature: The speech recording keeps where the lips were and how loud the voice w
     When I press "save_button"
     Then a file is saved whose name starts with "speech-recording-" and ends with "Z.jsonl"
     And the saved file's first line names the format "open-tests/biofeedback-speech-recording-log"
-    And the saved file's types, each once, are "asked, camera-on, tracker-ready, meter-ready, recording-started, clock, picture, loudness, recording-ended"
+    And the saved file's types, in no order, are "asked, camera-on, tracker-ready, meter-ready, recording-started, clock, picture, loudness, recording-ended"
     And the saved file's line of the type "recording-started" says "number=1, phrase=Buy Bobby a puppy"
     And the saved file's line of the type "recording-ended" says "number=1, reason=stopped"
     And the saved file has more than 20 lines of the type "picture"

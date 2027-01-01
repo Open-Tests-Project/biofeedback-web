@@ -442,7 +442,10 @@ recordings to put the marks on. It works out nothing itself.
   only when the one before is done, so a slow computer skips pictures
   and does not fall behind. A step of more than one in the numbers is a
   picture that went by untracked: the page counts them, and the log
-  keeps the numbers.
+  keeps the numbers. A picture the browser names the same moment for as
+  the one before, which a browser short of time can do, is passed over
+  and counted the same way: the tracker works on pictures in order, and
+  a time that stands still stops it.
 - **The sound is measured in the audio thread**
   (`drivers/loudness.worklet.js`), in windows that follow one another
   with no sample between them and none in two: for each, the root of the

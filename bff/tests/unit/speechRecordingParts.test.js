@@ -313,6 +313,30 @@ test("every picture is told with what the browser knows of it, and the next is a
     assert.deepEqual(shown.cancelled, [3]);
 });
 
+test("a picture whose time is not later than the one before is passed over, and the next is still asked for", function () {
+    const shown = element();
+    const told = [];
+    const watching = video.watch({ video: shown, onPicture: function onPicture(picture) {
+        told.push(picture.presented);
+    } });
+    shown.present(1000, { presentedFrames: 1 });
+    // The same moment for another picture, then a moment before it.
+    shown.present(1000, { presentedFrames: 2 });
+    shown.present(999.5, { presentedFrames: 3 });
+    assert.equal(shown.asked, 4);
+    shown.present(1000.001, { presentedFrames: 4 });
+    assert.deepEqual(told, [1, 4]);
+    // A first picture at the very start of the page's clock is told.
+    const early = element();
+    const first = [];
+    video.watch({ video: early, onPicture: function onPicture(picture) {
+        first.push(picture.at);
+    } });
+    early.present(0, { presentedFrames: 1 });
+    assert.deepEqual(first, [0]);
+    video.stopWatching(watching);
+});
+
 test("a picture that arrives as the watching is stopped is not told, and no other is asked for", function () {
     const shown = element();
     const told = [];

@@ -3,6 +3,6 @@
   "page_title": "Biofeedback",
   "browser_ready": "Può raggiungere un sensore Bluetooth da questa pagina.",
   "browser_insecure": "Non può raggiungere un sensore Bluetooth da questo indirizzo. Apri la pagina su localhost o a un indirizzo https.",
-  "browser_unsupported": "Non può raggiungere un sensore Bluetooth. Usa Chrome o Edge su un computer, oppure Chrome su Android.",
+  "browser_unsupported": "Non può raggiungere un sensore Bluetooth. Usa Chrome o Edge su Mac o su Windows, oppure Chrome su Android. Su Linux, Chrome può solo con le funzioni web sperimentali attivate.",
   "browser_no_radio": "Ha il Bluetooth, ma il Bluetooth di questo dispositivo è spento o manca. Accendilo e ricarica questa pagina."
 }

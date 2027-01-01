@@ -1,5 +1,10 @@
 # Biofeedback for the web
 
+[![Tests](https://github.com/Open-Tests-Project/biofeedback-web/actions/workflows/tests.yml/badge.svg)](https://github.com/Open-Tests-Project/biofeedback-web/actions/workflows/tests.yml)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Open-Tests-Project_biofeedback-web&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Open-Tests-Project_biofeedback-web)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Open-Tests-Project_biofeedback-web&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Open-Tests-Project_biofeedback-web)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Body signals recorded and shown in the browser, for research. A part of the
 [Open Tests Project](https://github.com/Open-Tests-Project).
 
@@ -119,7 +124,10 @@ the sensor check itself is for.
 
 The pages' features need Chrome on the computer (`CHROME_PATH` names
 another browser of the same family). GitHub runs everything at every push
-(`.github/workflows/tests.yml`).
+(`.github/workflows/tests.yml`). Two more workflows read the code and run
+none of it: GitHub's code scanning (`code-scanning.yml`), and SonarQube
+Cloud (`sonarqube.yml`), which is also told which lines the unit tests
+reach. What the scenarios reach in Chrome is not counted there.
 
 ## How it is written
 

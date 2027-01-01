@@ -28,8 +28,10 @@ Feature: The home page shows the state of the platform
     # that it is not. The rest is not the page's to decide and depends on
     # the computer of the run: whether it has a Bluetooth radio that is on,
     # and whether its Chrome has Web Bluetooth at all, which Chrome on Linux
-    # does not without a flag. All three answers are right here; each is
-    # held to its cause in the unit tests of describeBrowser.
+    # does not without its flag for experimental web features (the Web
+    # Bluetooth group's page on what each browser does, read on 1 January
+    # 2027). All three answers are right here; each is held to its cause in
+    # the unit tests of describeBrowser.
     Given the API runs
     When I open the home page
     Then "browser_status" says one of the texts "browser_ready, browser_no_radio, browser_unsupported"

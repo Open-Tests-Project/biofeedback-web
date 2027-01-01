@@ -162,7 +162,8 @@ function onPicture(picture) {
     const tracked = trackPictureService({ tracker: context.tracker, element: elements.get("preview"), atMs: picture.at });
     const trackMs = performance.now() - before;
     if (!tracked.ok) {
-        stopBecause("failed", tracked.message);
+        // Nothing waits for the turning off: it lets no error out.
+        void stopBecause("failed", tracked.message);
         return;
     }
     context.live = { face: tracked.data.landmarks !== null, lipGap: lipGap(tracked.data.landmarks), rms: context.live.rms };
@@ -185,7 +186,7 @@ function onWindow(window) {
 
 function onLost() {
     if (context.state === "ready" || context.state === "recording" || context.state === "starting") {
-        stopBecause("lost", "MEDIA_ENDED");
+        void stopBecause("lost", "MEDIA_ENDED");
     }
 }
 

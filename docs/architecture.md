@@ -433,7 +433,7 @@ recordings to put the marks on. It works out nothing itself.
   `y` as shares of the picture's width and height, `z` its guess of the
   depth. With them, the 16 numbers of the tracker's matrix of the head.
   Which of them make "how far the lips are apart" is a rule still to be
-  written in `open-tests-spec`; what the page shows under "Lips apart by"
+  written in `open-tests-spec`; what the page shows under "Lips apart"
   is for the eye and is not in the log.
 - **Every picture the browser shows is tracked**, recording or not, so
   that a person sees whether the camera finds their mouth before they

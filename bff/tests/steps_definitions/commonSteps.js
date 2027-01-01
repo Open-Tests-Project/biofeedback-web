@@ -206,12 +206,25 @@ When("I open the sensor check", async function openSensorCheck() {
     await openPageWithStrap(this, "sensor-check");
 });
 
+//=====================
+// A press goes to where the button is: the browser is told a place on the
+// screen. A page that is still being laid out moves its buttons, and on a
+// slow computer the press then lands beside one. So the button is pressed
+// once it can be and has stood in the same place for a few pictures of
+// the screen.
+//======================
 When("I press {string}", async function press(key) {
     const selector = selectorOf(this.pageName, key);
     await this.page.waitForFunction(function ready(wantedSelector) {
         const element = document.querySelector(wantedSelector);
-        return element !== null && element.disabled !== true;
-    }, { timeout: 8000 }, selector);
+        if (element === null || element.disabled === true) {
+            return false;
+        }
+        const box = element.getBoundingClientRect();
+        const place = [wantedSelector, box.top + window.scrollY, box.left + window.scrollX, box.width, box.height].join(" ");
+        window.__still = window.__still && window.__still.place === place ? { place: place, times: window.__still.times + 1 } : { place: place, times: 1 };
+        return window.__still.times >= 5;
+    }, { timeout: 8000, polling: "raf" }, selector);
     await this.page.click(selector);
 });
 

@@ -24,9 +24,12 @@ Feature: The home page shows the state of the platform
     And "api_status" says the text "home_api_running"
 
   Scenario: The page says what the browser can do
-    # A page at 127.0.0.1 is at a secure address, and Chrome has Web
-    # Bluetooth; whether the computer of the run has a Bluetooth radio that
-    # is on is not the page's to decide, so both answers are right here.
+    # A page at 127.0.0.1 is at a secure address, so the page never says
+    # that it is not. The rest is not the page's to decide and depends on
+    # the computer of the run: whether it has a Bluetooth radio that is on,
+    # and whether its Chrome has Web Bluetooth at all, which Chrome on Linux
+    # does not without a flag. All three answers are right here; each is
+    # held to its cause in the unit tests of describeBrowser.
     Given the API runs
     When I open the home page
-    Then "browser_status" says one of the texts "browser_ready, browser_no_radio"
+    Then "browser_status" says one of the texts "browser_ready, browser_no_radio, browser_unsupported"

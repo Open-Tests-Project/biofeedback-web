@@ -1,18 +1,23 @@
 "use strict";
 
-// The rules of the paced breathing that need no browser: where the circle
-// is at a moment, what the page says, what can be pressed, and the log.
+// The rules of the paced breathing that need no browser: what the page
+// runs of a protocol, which block a session is in and where the circle is
+// at a moment, what the page says, what can be pressed, and the log.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const measureRuns = require("frontend/src/features/measureRuns");
+const fs = require("node:fs");
+const path = require("node:path");
+const process = require("node:process");
+
 const pacerAt = require("frontend/pages/paced-breathing/src/features/pacerAt");
 const isNewPhase = require("frontend/pages/paced-breathing/src/features/isNewPhase");
 const describePacer = require("frontend/pages/paced-breathing/src/features/describePacer");
-const describeSettings = require("frontend/pages/paced-breathing/src/features/describeSettings");
+const planBlocks = require("frontend/pages/paced-breathing/src/features/planBlocks");
+const blockAt = require("frontend/pages/paced-breathing/src/features/blockAt");
+const describeParts = require("frontend/pages/paced-breathing/src/features/describeParts");
 const describeStrap = require("frontend/pages/paced-breathing/src/features/describeStrap");
-const describeSummary = require("frontend/pages/paced-breathing/src/features/describeSummary");
 const buildLog = require("frontend/pages/paced-breathing/src/features/buildLog");
 const holdScreen = require("frontend/pages/paced-breathing/src/services/holdScreen");
 const releaseScreen = require("frontend/pages/paced-breathing/src/services/releaseScreen");
@@ -25,17 +30,106 @@ function at(elapsedMs, more) {
     return pacerAt(Object.assign({ elapsedMs: elapsedMs }, decided, more));
 }
 
+function read(...place) {
+    return JSON.parse(fs.readFileSync(path.resolve(process.cwd(), ...place), "utf8"));
+}
+// The protocol the page comes with, and three examples of the shared repository.
+const six = read("protocols", "paced-breathing-six.json");
+const alone = read("tests", "shared", "examples", "paced-alone.json");
+const short = read("tests", "shared", "examples", "a-short-session.json");
+const longerOut = read("tests", "shared", "examples", "rest-paced-rest.json");
+
 function near(value, expected) {
     assert.ok(Math.abs(value - expected) < 1e-9, value + " is not " + expected);
 }
 
-test("the page starts with no pace and no number of its own: the protocol file says them", function () {
-    assert.deepEqual([pageContext.inMs, pageContext.outMs, pageContext.totalMs], [null, null, null]);
-    assert.deepEqual([pageContext.share, pageContext.spreads, pageContext.nearerThan], [null, null, null]);
+test("the page starts with no plan of its own: the protocol file says what is run", function () {
     assert.equal(pageContext.protocol, null);
-    assert.equal(pageContext.protocolReady, false);
+    assert.equal(pageContext.plan, null);
+    assert.equal(pageContext.read, null);
+    assert.equal(pageContext.built, null);
     assert.equal(pageContext.smallestScale, 0.3);
     assert.equal(pageContext.stage, "setup");
+    assert.equal(pageContext.shownBlock, 0);
+});
+
+test("the page runs the blocks of a protocol one after the other, with their times and the numbers of the rules", function () {
+    assert.deepEqual(planBlocks({ document: six }), {
+        ok: true,
+        data: {
+            blocks: [
+                { id: "before", kind: "rest", startMs: 0, endMs: 300000, inMs: null, outMs: null },
+                { id: "paced", kind: "paced", startMs: 300000, endMs: 600000, inMs: 5000, outMs: 5000 },
+                { id: "after", kind: "rest", startMs: 600000, endMs: 900000, inMs: null, outMs: null }
+            ],
+            totalMs: 900000, share: 25, spreads: 2, nearerThan: 7
+        }
+    });
+    assert.deepEqual(planBlocks({ document: alone }).data, {
+        blocks: [{ id: "paced", kind: "paced", startMs: 0, endMs: 300000, inMs: 5000, outMs: 5000 }],
+        totalMs: 300000, share: 25, spreads: 2, nearerThan: 7
+    });
+    const other = structuredClone(longerOut);
+    other.blocks[0].seconds = 45;
+    other.faults = { share: 20, spreads: 3, nearerThan: 5 };
+    const planned = planBlocks({ document: other }).data;
+    assert.deepEqual(planned.blocks[1], { id: "paced", kind: "paced", startMs: 45000, endMs: 345000, inMs: 4000, outMs: 6000 });
+    assert.deepEqual([planned.totalMs, planned.share, planned.spreads, planned.nearerThan], [645000, 20, 3, 5]);
+    // Two paced blocks in a row, and a rest alone, are sessions too.
+    const two = structuredClone(alone);
+    two.blocks.push({ id: "again", kind: "paced", seconds: 60, pacer: { inMs: 4000, outMs: 4000, given: "sight" } });
+    assert.deepEqual(planBlocks({ document: two }).data.blocks[1], { id: "again", kind: "paced", startMs: 300000, endMs: 360000, inMs: 4000, outMs: 4000 });
+    const rest = structuredClone(alone);
+    rest.blocks = [{ id: "rest", kind: "rest", seconds: 60 }];
+    assert.deepEqual(planBlocks({ document: rest }).data.blocks, [{ id: "rest", kind: "rest", startMs: 0, endMs: 60000, inMs: null, outMs: null }]);
+});
+
+test("a protocol the shared rules refuse is not run, in whole or in part", function () {
+    const wrong = structuredClone(six);
+    wrong.blocks[1].pacer.inMs = 500;
+    assert.deepEqual(planBlocks({ document: wrong }), { ok: false, reason: "refused" });
+    const feedback = structuredClone(six);
+    feedback.condition = "feedback";
+    assert.deepEqual(planBlocks({ document: feedback }), { ok: false, reason: "refused" });
+    for (const nothing of [null, undefined, {}, [], "protocol"]) {
+        assert.deepEqual(planBlocks({ document: nothing }), { ok: false, reason: "refused" });
+    }
+});
+
+test("where a session is at a moment: the block, what is left of it, and the pacer in a paced block", function () {
+    const blocks = planBlocks({ document: short }).data.blocks;
+    function where(elapsedMs) {
+        return blockAt({ elapsedMs: elapsedMs, blocks: blocks, smallestScale: 0.3 });
+    }
+    assert.deepEqual(where(0), { ok: true, ended: false, number: 1, count: 3, id: "before", kind: "rest", leftMs: 30000, pacer: null });
+    assert.deepEqual(where(29999.5), { ok: true, ended: false, number: 1, count: 3, id: "before", kind: "rest", leftMs: 0.5, pacer: null });
+    // The moment a block ends is the first of the next, and the breaths are counted from there.
+    const first = where(30000);
+    assert.deepEqual([first.number, first.id, first.kind, first.leftMs], [2, "paced", "paced", 60000]);
+    assert.deepEqual(first.pacer, { ok: true, ended: false, breath: 1, phase: "in", part: 0, scale: 0.3, leftMs: 60000 });
+    const later = where(30000 + 17500);
+    assert.deepEqual([later.pacer.breath, later.pacer.phase, later.leftMs], [2, "out", 42500]);
+    near(later.pacer.part, 0.5);
+    near(later.pacer.scale, 0.65);
+    assert.equal(where(89999).pacer.breath, 6);
+    assert.deepEqual(where(90000), { ok: true, ended: false, number: 3, count: 3, id: "after", kind: "rest", leftMs: 30000, pacer: null });
+    assert.equal(where(119999.9).number, 3);
+    const over = { ok: true, ended: true, number: null, count: 3, id: null, kind: null, leftMs: 0, pacer: null };
+    assert.deepEqual(where(120000), over);
+    assert.deepEqual(where(5000000), over);
+    // One block: the pacer is the whole session.
+    const one = blockAt({ elapsedMs: 7500, blocks: planBlocks({ document: alone }).data.blocks, smallestScale: 0.3 });
+    assert.deepEqual([one.number, one.count, one.leftMs, one.pacer.phase], [1, 1, 292500, "out"]);
+    assert.deepEqual(one.pacer, at(7500));
+    // Nothing is given a default.
+    for (const wrong of [undefined, null, -1, NaN, "0"]) {
+        assert.deepEqual(blockAt({ elapsedMs: wrong, blocks: blocks, smallestScale: 0.3 }), { ok: false, reason: "elapsedMs" });
+    }
+    for (const wrong of [undefined, null, [], "blocks"]) {
+        assert.deepEqual(blockAt({ elapsedMs: 0, blocks: wrong, smallestScale: 0.3 }), { ok: false, reason: "blocks" });
+    }
+    assert.deepEqual(blockAt({ elapsedMs: 30000, blocks: blocks, smallestScale: 1 }), { ok: false, reason: "smallestScale" });
+    assert.equal(blockAt({ elapsedMs: 0, blocks: blocks, smallestScale: 1 }).ok, true);
 });
 
 test("the circle grows while breathing in and shrinks while breathing out, with no pause", function () {
@@ -134,25 +228,48 @@ test("a phase is new when the breath or the phase is another one", function () {
     assert.equal(isNewPhase({ breath: 1, phase: "in" }, { breath: 2, phase: "in" }), true);
 });
 
-test("what the page says while the circle is shown", function () {
+test("what the page says while a session runs", function () {
+    const threeParts = planBlocks({ document: six }).data.blocks;
     function said(elapsedMs, more) {
-        return describePacer(Object.assign({ at: at(elapsedMs), connectionState: "connected", startedWithStrap: true }, more));
+        return describePacer(Object.assign({
+            at: blockAt({ elapsedMs: elapsedMs, blocks: threeParts, smallestScale: 0.3 }), connectionState: "connected", startedWithStrap: true
+        }, more));
     }
+    // A rest: the word, what to do, which part it is and what is left of it.
     assert.deepEqual(said(0), {
-        word: { textKey: "pacer_word_in", values: {} },
+        word: { textKey: "pacer_word_rest", values: {} },
         left: { textKey: "pacer_left_value", values: { time: "5:00" } },
+        part: { textKey: "pacer_part_value", values: { number: 1, count: 3 } },
+        hint: { textKey: "pacer_rest_hint", values: {} },
         notice: null
     });
-    assert.equal(said(5000).word.textKey, "pacer_word_out");
-    // The time left is counted down in whole seconds, the seconds in two figures.
+    // The paced part: breathe in, breathe out, and no hint.
+    assert.deepEqual(said(300000), {
+        word: { textKey: "pacer_word_in", values: {} },
+        left: { textKey: "pacer_left_value", values: { time: "5:00" } },
+        part: { textKey: "pacer_part_value", values: { number: 2, count: 3 } },
+        hint: null,
+        notice: null
+    });
+    assert.equal(said(305000).word.textKey, "pacer_word_out");
+    assert.equal(said(600000).word.textKey, "pacer_word_rest");
+    assert.deepEqual(said(600000).part.values, { number: 3, count: 3 });
+    // The time left is of the part, counted down in whole seconds, the seconds in two figures.
     assert.equal(said(1).left.values.time, "5:00");
     assert.equal(said(1000).left.values.time, "4:59");
     assert.equal(said(2500).left.values.time, "4:58");
     assert.equal(said(240000).left.values.time, "1:00");
     assert.equal(said(240001).left.values.time, "1:00");
     assert.equal(said(241000).left.values.time, "0:59");
-    assert.equal(said(291000).left.values.time, "0:09");
     assert.equal(said(299999).left.values.time, "0:01");
+    assert.equal(said(300000 + 291000).left.values.time, "0:09");
+    assert.equal(said(899999).left.values.time, "0:01");
+    // A session of one part does not say which part it is.
+    const onePart = describePacer({
+        at: blockAt({ elapsedMs: 0, blocks: planBlocks({ document: alone }).data.blocks, smallestScale: 0.3 }),
+        connectionState: "connected", startedWithStrap: true
+    });
+    assert.deepEqual([onePart.part, onePart.hint, onePart.word.textKey], [null, null, "pacer_word_in"]);
     // A strap that was recording and is not any more is said; no strap from the start is not.
     for (const state of ["lost", "closed", "failed", "idle"]) {
         assert.deepEqual(said(0, { connectionState: state }).notice, { textKey: "pacer_strap_lost_breathing", values: {} }, state);
@@ -161,16 +278,33 @@ test("what the page says while the circle is shown", function () {
     assert.equal(said(0, { startedWithStrap: false }).notice, null);
 });
 
-test("the pace as the page says it", function () {
-    const ready = { ready: true };
-    assert.deepEqual(describeSettings(Object.assign({}, ready, decided)), { textKey: "pacer_settings_value", values: { pace: 6, in: 5, out: 5, minutes: 5 } });
-    assert.deepEqual(describeSettings({ ready: true, inMs: 4000, outMs: 6000, totalMs: 600000 }).values, { pace: 6, in: 4, out: 6, minutes: 10 });
-    assert.deepEqual(describeSettings({ ready: true, inMs: 4500, outMs: 4500, totalMs: 90000 }).values, { pace: 6.7, in: 4.5, out: 4.5, minutes: 1.5 });
-    assert.deepEqual(describeSettings({ ready: true, inMs: 6667, outMs: 6667, totalMs: 300000 }).values, { pace: 4.5, in: 6.7, out: 6.7, minutes: 5 });
-    // Without a protocol the page can run there is no pace to say.
-    for (const notReady of [false, undefined, "true"]) {
-        assert.deepEqual(describeSettings({ ready: notReady, inMs: null, outMs: null, totalMs: null }), { textKey: "pacer_protocol_refused", values: {} });
-    }
+test("the parts of the session as the page says them before the start", function () {
+    assert.deepEqual(describeParts({ plan: planBlocks({ document: six }).data }), {
+        total: { textKey: "pacer_settings_value", values: { minutes: 15 } },
+        parts: [
+            { textKey: "pacer_part_rest", values: { minutes: 5 } },
+            { textKey: "pacer_part_paced", values: { minutes: 5, pace: 6, in: 5, out: 5 } },
+            { textKey: "pacer_part_rest", values: { minutes: 5 } }
+        ]
+    });
+    assert.deepEqual(describeParts({ plan: planBlocks({ document: short }).data }), {
+        total: { textKey: "pacer_settings_value", values: { minutes: 2 } },
+        parts: [
+            { textKey: "pacer_part_rest", values: { minutes: 0.5 } },
+            { textKey: "pacer_part_paced", values: { minutes: 1, pace: 6, in: 5, out: 5 } },
+            { textKey: "pacer_part_rest", values: { minutes: 0.5 } }
+        ]
+    });
+    assert.deepEqual(describeParts({ plan: planBlocks({ document: longerOut }).data }).parts[1].values, { minutes: 5, pace: 6, in: 4, out: 6 });
+    // Numbers that do not come out even are rounded to a tenth.
+    const odd = structuredClone(alone);
+    odd.blocks[0] = { id: "paced", kind: "paced", seconds: 100, pacer: { inMs: 6667, outMs: 6667, given: "sight" } };
+    assert.deepEqual(describeParts({ plan: planBlocks({ document: odd }).data }), {
+        total: { textKey: "pacer_settings_value", values: { minutes: 1.7 } },
+        parts: [{ textKey: "pacer_part_paced", values: { minutes: 1.7, pace: 4.5, in: 6.7, out: 6.7 } }]
+    });
+    // Without a protocol the page can run there is nothing to say of it.
+    assert.deepEqual(describeParts({ plan: null }), { total: { textKey: "pacer_protocol_refused", values: {} }, parts: [] });
 });
 
 test("what can be pressed in each state of the strap and each stage of the page", function () {
@@ -227,70 +361,16 @@ test("what can be pressed in each state of the strap and each stage of the page"
     assert.equal(said("setup", "failed", { failure: "toString" }).textKey, "pacer_failed_not_reached");
 });
 
-test("what the page says once the breathing is over, and that an unknown figure is not shown as zero", function () {
-    const unknown = { textKey: "pacer_unknown", values: {} };
-    function said(runs, more) {
-        return describeSummary(Object.assign({
-            endedBy: "finished", breathsShown: 30, connectionsLost: 0,
-            measured: measureRuns({ runs: runs, share: 25, spreads: 2, nearerThan: 7 }),
-            clock: { clockMs: null, beatsMs: null }
-        }, more));
-    }
-
-    // Without a strap: the breathing is told, and of the heart nothing but that no beat came.
-    assert.deepEqual(said([]), {
-        ended: { textKey: "pacer_ended_finished", values: {} },
-        breaths: { textKey: "pacer_count_value", values: { value: 30 } },
-        lost: { textKey: "pacer_count_value", values: { value: 0 } },
-        clock: unknown,
-        received: { textKey: "pacer_count_value", values: { value: 0 } },
-        leftOut: unknown, sdnn: unknown, rmssd: unknown, pnn50: unknown
-    });
-    // The beats against the clock, to a tenth of a second, whatever the
-    // measures are; a clock of nothing is a figure, not an unknown one.
-    assert.deepEqual(said([], { clock: { clockMs: 299345.6, beatsMs: 298951.171875 } }).clock,
-        { textKey: "pacer_clock_value", values: { beats: 299, clock: 299.3 } });
-    assert.deepEqual(said([], { clock: { clockMs: 0, beatsMs: 1050 } }).clock,
-        { textKey: "pacer_clock_value", values: { beats: 1.1, clock: 0 } });
-    assert.deepEqual(said([[1024, 1024, 1024]], { clock: { clockMs: null, beatsMs: null } }).clock, unknown);
-    assert.equal(said([], { endedBy: "stopped" }).ended.textKey, "pacer_ended_stopped");
-    assert.equal(said([], { breathsShown: 3 }).breaths.values.value, 3);
-    assert.equal(said([], { connectionsLost: 2 }).lost.values.value, 2);
-
-    // One beat: counted, and no measure can be taken from it.
-    const one = said([[1024]]);
-    assert.deepEqual(one.received.values, { value: 1 });
-    assert.deepEqual(one.leftOut, { textKey: "pacer_left_out_value", values: { left: 0, received: 1, percent: 0 } });
-    assert.deepEqual([one.sdnn, one.rmssd, one.pnn50], [unknown, unknown, unknown]);
-
-    // Three beats, as the sensor check measures them.
-    const three = said([[1024, 1076, 1024]]);
-    assert.deepEqual(three.sdnn, { textKey: "pacer_ms_value", values: { value: 29.3 } });
-    assert.deepEqual(three.rmssd, { textKey: "pacer_ms_value", values: { value: 50.8 } });
-    assert.deepEqual(three.pnn50, { textKey: "pacer_percent_value", values: { value: 66.7 } });
-
-    // A missed beat among eleven is left out and said, rounded to a tenth.
-    const missed = said([[1024, 1024, 1024, 1024, 1024, 2048, 1024, 1024, 1024, 1024, 1024]]);
-    assert.deepEqual(missed.leftOut.values, { left: 1, received: 11, percent: 9.1 });
-    assert.deepEqual(missed.sdnn, { textKey: "pacer_ms_value", values: { value: 0 } });
-
-    // Two missed beats with two beats between them: the two are marked, and
-    // what is said is how many were left out, with those between.
-    const close = said([[1024, 1024, 1024, 1024, 1024, 2048, 1024, 1024, 2048, 1024, 1024, 1024, 1024, 1024]]);
-    assert.deepEqual(close.leftOut.values, { left: 4, received: 14, percent: 28.6 });
-
-    // Numbers the rules do not take: nothing of the heart is said.
-    const refused = said([[1024, 1076, 1024]], { measured: measureRuns({ runs: [[1024, 1076, 1024]], share: 0, spreads: 2, nearerThan: 7 }) });
-    assert.deepEqual([refused.received, refused.leftOut, refused.sdnn, refused.rmssd, refused.pnn50], [unknown, unknown, unknown, unknown, unknown]);
-    assert.equal(refused.breaths.values.value, 30);
-});
-
 test("the log is one JSON object a line, the first saying what the file is", function () {
     const entries = [
-        { type: "pacer-started", t: 1000, inMs: 5000, outMs: 5000, totalMs: 300000, shape: "circle", motion: "linear", smallestScale: 0.3, strap: true },
-        { type: "phase", t: 1000.2, phase: "in", breath: 1 },
+        {
+            type: "pacer-started", t: 1000, blocks: planBlocks({ document: alone }).data.blocks, totalMs: 300000,
+            shape: "circle", motion: "linear", smallestScale: 0.3, strap: true
+        },
+        { type: "block", t: 1000.2, number: 1, blockId: "paced", kind: "paced" },
+        { type: "phase", t: 1000.2, phase: "in", breath: 1, blockId: "paced" },
         { type: "packet", t: 1500, bytes: "10 3C 00 04" },
-        { type: "phase", t: 6000.4, phase: "out", breath: 1 },
+        { type: "phase", t: 6000.4, phase: "out", breath: 1, blockId: "paced" },
         { type: "pacer-ended", t: 7000, reason: "stopped" }
     ];
     const text = buildLog({ openedAt: "2026-12-30T20:00:00.000Z", userAgent: "A browser", appVersion: "0.1.0", entries: entries });
@@ -299,7 +379,7 @@ test("the log is one JSON object a line, the first saying what the file is", fun
         return JSON.parse(line);
     });
     assert.deepEqual(lines[0], {
-        format: "open-tests/biofeedback-paced-breathing-log", formatVersion: 1,
+        format: "open-tests/biofeedback-paced-breathing-log", formatVersion: 2,
         openedAt: "2026-12-30T20:00:00.000Z", userAgent: "A browser", appVersion: "0.1.0"
     });
     assert.deepEqual(lines.slice(1), entries);

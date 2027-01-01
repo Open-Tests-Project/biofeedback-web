@@ -4,35 +4,29 @@ const contextFactory = require("frontend/context_factory");
 
 //=====================
 // What the page of the paced breathing knows.
-// - stage: setup (the pace is said and a strap can be connected),
-//   breathing (the circle is shown) or done (what was recorded is said)
+// - stage: setup (the parts are said and a strap can be connected),
+//   breathing (a session runs: a rest or the circle is shown) or done
+//   (what was recorded is said)
 // - protocol: the protocol file the server handed over, { document,
-//   fileSHA256 }; protocolReady: whether this page can run it (one paced
-//   block); blockId: the id of that block
-// - inMs, outMs, totalMs: the time breathing in, the time breathing out
-//   and the whole time, in milliseconds, as the protocol file says them.
-//   smallestScale: the circle's width at its smallest, as a part of its
+//   fileSHA256 }
+// - plan: what the page runs of it, as planBlocks gives its data: the
+//   blocks with when each begins and ends, and the three numbers of the
+//   shared rules that leave faults out of the measures; null when the
+//   shared rules refuse the file, and then nothing can be started
+// - smallestScale: the circle's width at its smallest, as a part of its
 //   full width, which is the page's own
-// - share, spreads, nearerThan: the numbers of the shared rules that leave
-//   faults out of the measures, as the protocol file says them
 // - participantTyped, sessionNumberTyped: the participant code and the
 //   session number as they stand in their fields
-// - built: the session file of the breathing that was last shown, as
-//   buildSession gives it, or null before one is over
+// - read: the session that was last run, as readBreathing reads it from
+//   the log, or null before one is over; built: its session file, as
+//   buildSession gives it
 // - connectionState: idle, choosing, connecting, connected, lost, closed, failed
 // - device: the strap the person chose (kept after its connection is lost,
 //   so that it can be connected again without choosing)
-// - runs: the times between beats received while the circle was shown, as
-//   sent, in runs: a run ends where the connection was lost or a packet
-//   could not be read
-// - spans: the packets received while the circle was shown that hold a
-//   beat, connection by connection, with when each arrived: what the beats
-//   against the clock are taken from
-// - startedAt: when the breathing started, on the page's clock
+// - startedAt: when the session started, on the page's clock
 // - startedWithStrap: whether a strap was connected then
-// - shown: the breath and phase last shown; breathsShown: how many breaths
-//   in were shown
-// - endedBy: finished or stopped
+// - shownBlock: the number of the block last shown, 0 before any;
+//   shown: the breath and phase last shown in it
 // - frame: the next drawing the browser was asked for
 // - screenHold: the hold on the screen, while there is one
 // - log: everything that happened, in order, as the saved file holds it
@@ -49,31 +43,21 @@ module.exports = contextFactory({
     browserState: null,
     stage: "setup",
     protocol: null,
-    protocolReady: false,
-    blockId: null,
-    inMs: null,
-    outMs: null,
-    totalMs: null,
+    plan: null,
     smallestScale: 0.3,
-    share: null,
-    spreads: null,
-    nearerThan: null,
     participantTyped: "",
     sessionNumberTyped: "",
+    read: null,
     built: null,
     connectionState: "idle",
     failure: null,
     device: null,
     connection: null,
     facts: null,
-    runs: [],
-    spans: [],
-    connectionsLost: 0,
     startedAt: 0,
     startedWithStrap: false,
+    shownBlock: 0,
     shown: null,
-    breathsShown: 0,
-    endedBy: null,
     frame: null,
     screenHold: null,
     log: [],

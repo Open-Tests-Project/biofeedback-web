@@ -89,8 +89,8 @@ module.exports = function findSessionProblemsFeature(session) {
         return unreadable;
     }
     const sensor = session.sensor;
-    if (!hasAll(sensor, ["manufacturer", "model", "firmware"]) || !isTextOrNone(sensor.manufacturer) ||
-        !isTextOrNone(sensor.model) || !isTextOrNone(sensor.firmware)) {
+    if (!hasAll(sensor, ["name", "manufacturer", "model", "firmware"]) || !isTextOrNone(sensor.name) ||
+        !isTextOrNone(sensor.manufacturer) || !isTextOrNone(sensor.model) || !isTextOrNone(sensor.firmware)) {
         return unreadable;
     }
     const environment = session.environment;

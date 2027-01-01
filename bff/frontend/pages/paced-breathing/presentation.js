@@ -2,28 +2,24 @@
 
 const context = require("frontend/pages/paced-breathing/context");
 const elements = require("frontend/pages/paced-breathing/elements_registry");
+const elementsRegistryFactory = require("frontend/elements_registry_factory");
+const selectors = require("frontend/pages/paced-breathing/selectors.json");
 const translate = require("frontend/utils/i18n");
 const formatValues = require("frontend/src/features/formatValues");
 const bytesToHex = require("frontend/src/features/bytesToHex");
-const parseHeartRatePacket = require("frontend/src/features/parseHeartRatePacket");
 const describeBrowser = require("frontend/src/features/describeBrowser");
-const addPacketToRuns = require("frontend/src/features/addPacketToRuns");
-const endRun = require("frontend/src/features/endRun");
-const addPacketToSpans = require("frontend/src/features/addPacketToSpans");
-const endSpan = require("frontend/src/features/endSpan");
-const beatsAgainstClock = require("frontend/src/features/beatsAgainstClock");
-const measureRuns = require("frontend/src/features/measureRuns");
 const checkBrowserService = require("frontend/src/services/checkBrowser");
 const connectSensorService = require("frontend/src/services/connectSensor");
 const disconnectSensorService = require("frontend/src/services/disconnectSensor");
 const dropLateSensorService = require("frontend/src/services/dropLateSensor");
-const pacerAt = require("frontend/pages/paced-breathing/src/features/pacerAt");
+const planBlocks = require("frontend/pages/paced-breathing/src/features/planBlocks");
+const blockAt = require("frontend/pages/paced-breathing/src/features/blockAt");
 const isNewPhase = require("frontend/pages/paced-breathing/src/features/isNewPhase");
 const describePacer = require("frontend/pages/paced-breathing/src/features/describePacer");
-const describeSettings = require("frontend/pages/paced-breathing/src/features/describeSettings");
+const describeParts = require("frontend/pages/paced-breathing/src/features/describeParts");
 const describeStrap = require("frontend/pages/paced-breathing/src/features/describeStrap");
 const describeSummary = require("frontend/pages/paced-breathing/src/features/describeSummary");
-const planPacedBlock = require("frontend/pages/paced-breathing/src/features/planPacedBlock");
+const readBreathing = require("frontend/pages/paced-breathing/src/features/readBreathing");
 const describeSessionEntry = require("frontend/pages/paced-breathing/src/features/describeSessionEntry");
 const buildSession = require("frontend/pages/paced-breathing/src/features/buildSession");
 const describeSessionFile = require("frontend/pages/paced-breathing/src/features/describeSessionFile");
@@ -35,21 +31,83 @@ const releaseScreenService = require("frontend/pages/paced-breathing/src/service
 
 //=====================
 // The glue of the paced breathing: it listens to the buttons and to the
-// strap, draws the circle, keeps what happens in the store and in the log,
-// and writes the page. What is said, what may be pressed and where the
-// circle is are decided by the features.
+// strap, draws the session, keeps what happens in the store and in the
+// log, and writes the page. What is said, what may be pressed, which block
+// the session is in and where the circle is are decided by the features.
 //======================
 
 // A line of the page from { textKey, values }. Text is written as text,
 // and only when it is another text: the circle is drawn many times a
 // second, and a line that is written again is read out again to a person
 // who listens to the page.
-function write(name, line) {
-    const element = elements.get(name);
+function writeIn(element, line) {
     const text = translate(context.texts, line.textKey, formatValues(line.values, context.language));
     if (element.textContent !== text) {
         element.textContent = text;
     }
+}
+
+function write(name, line) {
+    writeIn(elements.get(name), line);
+}
+
+// A line that is there only when there is something to say.
+function writeOrHide(name, line) {
+    elements.get(name).hidden = line === null;
+    if (line !== null) {
+        write(name, line);
+    }
+}
+
+//=====================
+// The parts of the session, before the start: one line for each block of
+// the protocol, made here because a protocol says how many there are.
+//======================
+function showParts() {
+    const said = describeParts({ plan: context.plan });
+    write("settings", said.total);
+    const list = elements.get("parts");
+    list.hidden = said.parts.length === 0;
+    list.replaceChildren(...said.parts.map(function item(part) {
+        const line = document.createElement("li");
+        writeIn(line, part);
+        return line;
+    }));
+}
+
+//=====================
+// What was recorded, once a session is over: the lines of the session,
+// and a card for each part that was run, made from the view's template.
+// It is written once, from what was read of the log when the session
+// ended, so that nothing that comes afterwards changes it.
+//======================
+function showSummary() {
+    const summary = describeSummary({ read: context.read });
+    write("summary_ended", summary.ended);
+    write("summary_lost", summary.lost);
+    const names = new Map(Object.entries(selectors));
+    elements.get("summary_parts").replaceChildren(...summary.parts.map(function card(part) {
+        const section = elements.get("part_template").content.firstElementChild.cloneNode(true);
+        section.id = "part-" + part.number;
+        const lines = elementsRegistryFactory(names, section);
+        const title = lines.get("part_title");
+        title.id = "part-" + part.number + "-heading";
+        section.setAttribute("aria-labelledby", title.id);
+        writeIn(title, part.title);
+        writeIn(lines.get("part_ended"), part.ended);
+        // A rest shows no breath, so it has no line for them.
+        lines.get("part_breaths_line").hidden = part.breaths === null;
+        if (part.breaths !== null) {
+            writeIn(lines.get("part_breaths"), part.breaths);
+        }
+        writeIn(lines.get("part_received"), part.received);
+        writeIn(lines.get("part_left_out"), part.leftOut);
+        writeIn(lines.get("part_sdnn"), part.sdnn);
+        writeIn(lines.get("part_rmssd"), part.rmssd);
+        writeIn(lines.get("part_pnn50"), part.pnn50);
+        writeIn(lines.get("part_clock"), part.clock);
+        return section;
+    }));
 }
 
 function render() {
@@ -64,7 +122,7 @@ function render() {
         failure: context.failure,
         name: context.facts === null ? (context.device === null ? null : context.device.name || null) : context.facts.name,
         browserReady: context.browserReady,
-        protocolReady: context.protocolReady,
+        protocolReady: context.plan !== null,
         entryReady: entry.canStart
     });
     write("strap_status", strap);
@@ -81,43 +139,13 @@ function render() {
         write("browser_notice", context.browserState);
     }
 
-    write("settings", describeSettings({
-        ready: context.protocolReady,
-        inMs: context.inMs,
-        outMs: context.outMs,
-        totalMs: context.totalMs
-    }));
-
-    // One thing at a time: while the circle is shown, nothing else is.
+    // One thing at a time: while a session runs, nothing else is shown.
     elements.get("page_header").hidden = context.stage === "breathing";
     elements.get("page_note").hidden = context.stage === "breathing";
     elements.get("setup").hidden = context.stage !== "setup";
     elements.get("breathing").hidden = context.stage !== "breathing";
     elements.get("done").hidden = context.stage !== "done";
 
-    if (context.stage === "done") {
-        const summary = describeSummary({
-            endedBy: context.endedBy,
-            breathsShown: context.breathsShown,
-            connectionsLost: context.connectionsLost,
-            measured: measureRuns({
-                runs: context.runs,
-                share: context.share,
-                spreads: context.spreads,
-                nearerThan: context.nearerThan
-            }),
-            clock: beatsAgainstClock(context.spans)
-        });
-        write("summary_ended", summary.ended);
-        write("summary_breaths", summary.breaths);
-        write("summary_received", summary.received);
-        write("summary_left_out", summary.leftOut);
-        write("summary_sdnn", summary.sdnn);
-        write("summary_rmssd", summary.rmssd);
-        write("summary_pnn50", summary.pnn50);
-        write("summary_clock", summary.clock);
-        write("summary_lost", summary.lost);
-    }
     const file = describeSessionFile({ built: context.built });
     write("summary_session", file);
     elements.get("save_session_button").disabled = !file.canSave;
@@ -152,87 +180,83 @@ function end(reason) {
         context.frame = null;
     }
     context.stage = "done";
-    context.endedBy = reason;
     context.log.push({ type: "pacer-ended", t: performance.now(), reason: reason });
-    // The session file of this breathing, made once, from the log.
+    // What the log says of this session, read once: the summary and the
+    // session file are both taken from it.
+    context.read = readBreathing({ entries: context.log, document: context.protocol.document });
     context.built = buildSession({
-        entries: context.log,
+        read: context.read,
         timeOrigin: performance.timeOrigin,
         protocol: context.protocol,
         app: "biofeedback-web",
         appVersion: context.appVersion,
         userAgent: navigator.userAgent
     });
+    showSummary();
     render();
     return letScreenGo();
 }
 
 //=====================
-// One drawing of the circle. The time is read from the page's clock at
+// One drawing of the session. The time is read from the page's clock at
 // each drawing, never counted up from the drawings: a browser draws when
 // it can, and a hidden page is not drawn at all, so a count would fall
 // behind the clock the strap's packets are timed with.
 //======================
 function draw() {
     const now = performance.now();
-    const at = pacerAt({
+    const at = blockAt({
         elapsedMs: now - context.startedAt,
-        inMs: context.inMs,
-        outMs: context.outMs,
-        totalMs: context.totalMs,
+        blocks: context.plan.blocks,
         smallestScale: context.smallestScale
     });
     if (at.ended) {
         end("finished");
         return;
     }
-    if (isNewPhase(context.shown, at)) {
-        context.shown = { breath: at.breath, phase: at.phase };
-        if (at.phase === "in") {
-            context.breathsShown += 1;
-        }
-        context.log.push({ type: "phase", t: now, phase: at.phase, breath: at.breath });
+    // The log holds the moment each block was first shown, as it does for
+    // each breath in and out. A block that went by while the page was out
+    // of sight has no line.
+    if (at.number !== context.shownBlock) {
+        context.shownBlock = at.number;
+        context.shown = null;
+        context.log.push({ type: "block", t: now, number: at.number, blockId: at.id, kind: at.kind });
     }
 
     const circle = elements.get("circle");
-    circle.style.setProperty("--scale", String(at.scale));
-    circle.dataset.state = at.phase;
+    if (at.pacer === null) {
+        circle.dataset.state = "rest";
+    } else {
+        if (isNewPhase(context.shown, at.pacer)) {
+            context.shown = { breath: at.pacer.breath, phase: at.pacer.phase };
+            context.log.push({ type: "phase", t: now, phase: at.pacer.phase, breath: at.pacer.breath, blockId: at.id });
+        }
+        circle.style.setProperty("--scale", String(at.pacer.scale));
+        circle.dataset.state = at.pacer.phase;
+    }
 
     const said = describePacer({ at: at, connectionState: context.connectionState, startedWithStrap: context.startedWithStrap });
     write("word", said.word);
     write("time_left", said.left);
-    const notice = elements.get("breathing_notice");
-    notice.hidden = said.notice === null;
-    if (said.notice !== null) {
-        write("breathing_notice", said.notice);
-    }
+    writeOrHide("part", said.part);
+    writeOrHide("rest_hint", said.hint);
+    writeOrHide("breathing_notice", said.notice);
 
     context.frame = requestAnimationFrame(draw);
 }
 
 //=====================
-// What the strap calls. A packet is kept in the log as it came before
-// anything is made of it. The measures are of what arrived while the
-// circle was shown; the first packet after the start may still bring a
+// What the strap calls. A packet is kept in the log as it came, and
+// nothing is made of it here: the measures are worked out from the log
+// when the session is over. The first packet of a block may still bring a
 // beat from just before it, which the strap does not tell apart.
 //======================
 function onPacket(packet) {
     context.log.push({ type: "packet", t: packet.receivedAt, bytes: bytesToHex(packet.bytes) });
-    if (context.stage === "breathing") {
-        const parsed = parseHeartRatePacket(packet.bytes);
-        addPacketToRuns({ runs: context.runs, parsed: parsed });
-        addPacketToSpans({ spans: context.spans, receivedAt: packet.receivedAt, parsed: parsed });
-    }
 }
 
 function onDisconnected(event) {
     context.log.push({ type: "lost", t: event.at });
-    if (context.stage === "breathing") {
-        // Beats went by that the page did not get.
-        endRun(context.runs);
-        endSpan(context.spans);
-        context.connectionsLost += 1;
-    }
     context.connection = null;
     context.connectionState = "lost";
     render();
@@ -339,28 +363,23 @@ const callbacks = {
         // no participant code there is no session, and no id is drawn.
         const entry = describeSessionEntry({ participant: context.participantTyped, sessionNumber: context.sessionNumberTyped }).entry;
         const id = entry === null ? null : makeIdService();
+        context.read = null;
         context.built = null;
         context.stage = "breathing";
-        context.runs = [];
-        context.spans = [];
-        context.connectionsLost = 0;
+        context.shownBlock = 0;
         context.shown = null;
-        context.breathsShown = 0;
-        context.endedBy = null;
         context.startedWithStrap = context.connectionState === "connected";
         context.startedAt = performance.now();
-        // The pacer as it was set, in the log before anything it shows.
+        // The session as it was set, in the log before anything it shows.
         context.log.push({
             type: "pacer-started",
             t: context.startedAt,
-            inMs: context.inMs,
-            outMs: context.outMs,
-            totalMs: context.totalMs,
+            blocks: context.plan.blocks,
+            totalMs: context.plan.totalMs,
             shape: "circle",
             motion: "linear",
             smallestScale: context.smallestScale,
             strap: context.startedWithStrap,
-            blockId: context.blockId,
             protocolId: context.protocol.document.id,
             protocolVersion: context.protocol.document.version,
             protocolSHA256: context.protocol.fileSHA256,
@@ -377,6 +396,7 @@ const callbacks = {
     },
     again: function againPressed() {
         context.stage = "setup";
+        context.read = null;
         context.built = null;
         render();
     },
@@ -432,19 +452,11 @@ module.exports = {
         context.language = handed.language;
         context.texts = handed.texts;
         context.appVersion = handed.appVersion;
-        // The pace and the numbers of the rules are the protocol file's.
+        // The blocks, their times and the numbers of the rules are the
+        // protocol file's.
         context.protocol = handed.protocol;
-        const plan = planPacedBlock({ document: handed.protocol.document });
-        context.protocolReady = plan.ok;
-        if (plan.ok) {
-            context.blockId = plan.data.blockId;
-            context.inMs = plan.data.inMs;
-            context.outMs = plan.data.outMs;
-            context.totalMs = plan.data.totalMs;
-            context.share = plan.data.share;
-            context.spreads = plan.data.spreads;
-            context.nearerThan = plan.data.nearerThan;
-        }
+        const plan = planBlocks({ document: handed.protocol.document });
+        context.plan = plan.ok ? plan.data : null;
         // When the page was opened: the zero of every time in the log.
         context.openedAt = new Date(performance.timeOrigin).toISOString();
 
@@ -459,6 +471,7 @@ module.exports = {
         elements.get("session_number_input").addEventListener("input", callbacks.typed);
         document.addEventListener("visibilitychange", callbacks.visibility);
         window.addEventListener("beforeunload", callbacks.leaving);
+        showParts();
         render();
 
         const browser = await checkBrowserService();

@@ -286,12 +286,20 @@ Then("a file is saved whose name starts with {string} and ends with {string}", a
     assert.ok(file.name.startsWith(start) && file.name.endsWith(end), file.name);
 });
 
-Then("the saved file's first line names the format {string}", async function fileFormat(format) {
-    const file = await savedFile(this.page);
+async function firstLineNames(page, format, version) {
+    const file = await savedFile(page);
     assert.equal(file.lines[0].format, format);
-    assert.equal(file.lines[0].formatVersion, 1);
+    assert.equal(file.lines[0].formatVersion, version);
     assert.equal(file.lines[0].appVersion, require(path.resolve(process.cwd(), "package.json")).version);
     assert.ok(!Number.isNaN(Date.parse(file.lines[0].openedAt)));
+}
+
+Then("the saved file's first line names the format {string}", async function fileFormat(format) {
+    await firstLineNames(this.page, format, 1);
+});
+
+Then("the saved file's first line names the format {string} in its version {int}", async function fileFormatVersion(format, version) {
+    await firstLineNames(this.page, format, version);
 });
 
 Then("the saved file's lines are of the types {string}", async function fileTypes(types) {
@@ -515,23 +523,40 @@ Then("a session file is saved that the shared rules accept", async function sess
     assert.ok(Math.abs(Date.parse(file.session.startedAt) - Date.now()) < 24 * 3600 * 1000);
 });
 
-// "participant=P-014, ended=stopped": what the session and its one block say.
+// "participant=P-014, ended=finished stopped": what the session says, and
+// its blocks one after the other.
 Then("the saved session says {string}", async function sessionSays(written) {
     const session = (await savedSession(this.page)).session;
-    const block = session.blocks[0];
+    function ofBlocks(read) {
+        return session.blocks.map(read).join(" ");
+    }
     const said = {
         participant: session.participant,
         sessionNumber: session.sessionNumber,
         protocol: session.protocol.id,
+        protocolVersion: session.protocol.version,
         connections: session.connections.length,
+        sensor: session.sensor.name,
         model: session.sensor.model,
-        block: block.id,
-        ended: block.ended,
-        packets: block.outcomes.packets,
-        received: block.outcomes.received,
-        phases: block.phases.map(function turn(phase) {
-            return phase.phase + " " + phase.breath;
-        }).join(" ")
+        blocks: ofBlocks(function id(block) {
+            return block.id;
+        }),
+        ended: ofBlocks(function ended(block) {
+            return block.ended;
+        }),
+        packets: ofBlocks(function packets(block) {
+            return block.outcomes.packets;
+        }),
+        received: ofBlocks(function received(block) {
+            return block.outcomes.received;
+        }),
+        phases: session.blocks.filter(function paced(block) {
+            return block.kind === "paced";
+        }).map(function phases(block) {
+            return block.phases.map(function turn(phase) {
+                return phase.phase + " " + phase.breath;
+            }).join(" ");
+        }).join(" | ")
     };
     const wanted = valuesOf(written);
     for (const name of Object.keys(wanted)) {
@@ -540,7 +565,125 @@ Then("the saved session says {string}", async function sessionSays(written) {
     }
 });
 
-Then("the saved session does not hold {string}", async function sessionWithout(text) {
-    const file = await savedSession(this.page);
-    assert.ok(!file.text.includes(text));
+//=====================
+// The page and the file are two things a person reads of one session: the
+// figures of each part on the page are held to the outcomes of its block
+// in the file, rounded as the page rounds them.
+//======================
+Then("what the page says of each part is what the saved session holds", async function pageAsSession() {
+    const session = (await savedSession(this.page)).session;
+    const pageName = this.pageName;
+    const language = this.language;
+    const shown = await this.page.evaluate(function readParts(selectors) {
+        return Array.from(document.querySelectorAll(selectors.parts + " > section")).map(function lines(section) {
+            const said = {};
+            for (const name of Object.keys(selectors.lines)) {
+                said[name] = section.querySelector(selectors.lines[name]).textContent;
+            }
+            return said;
+        });
+    }, {
+        parts: selectorOf(pageName, "summary_parts"),
+        lines: {
+            received: selectorOf(pageName, "part_received"),
+            sdnn: selectorOf(pageName, "part_sdnn"),
+            rmssd: selectorOf(pageName, "part_rmssd"),
+            pnn50: selectorOf(pageName, "part_pnn50")
+        }
+    });
+    assert.equal(shown.length, session.blocks.length);
+    function tenth(textKey, value) {
+        return value === null ?
+            textOf(pageName, language, "pacer_unknown") :
+            textOf(pageName, language, textKey, { value: String(Math.round(value * 10) / 10) });
+    }
+    session.blocks.forEach(function same(block, place) {
+        const measures = block.outcomes.measures;
+        assert.equal(shown[place].received, String(block.outcomes.received), block.id);
+        assert.equal(shown[place].sdnn, tenth("pacer_ms_value", measures.sdnnMs), block.id);
+        assert.equal(shown[place].rmssd, tenth("pacer_ms_value", measures.rmssdMs), block.id);
+        assert.equal(shown[place].pnn50, tenth("pacer_percent_value", measures.pnn50), block.id);
+    });
+});
+
+//=====================
+// The parts of a session: before the start, the lines of the list; once it
+// is over, a card for each part that was run.
+//======================
+Then("the session has {int} part(s)", async function sessionParts(count) {
+    const selector = selectorOf(this.pageName, "parts") + " > li";
+    await this.page.waitForFunction(function counted(wantedSelector, wanted) {
+        return document.querySelectorAll(wantedSelector).length === wanted;
+    }, { timeout: 8000 }, selector, count);
+});
+
+Then("part {int} of the session says the text {string} with {string}", async function sessionPartSays(number, textKey, written) {
+    const selector = selectorOf(this.pageName, "parts") + " > li:nth-child(" + number + ")";
+    await waitForText(this.page, selector, textOf(this.pageName, this.language, textKey, valuesOf(written)));
+});
+
+Then("{int} part(s) was/were recorded", async function partsRecorded(count) {
+    const selector = selectorOf(this.pageName, "summary_parts") + " > section";
+    try {
+        await this.page.waitForFunction(function counted(wantedSelector, wanted) {
+            return document.querySelectorAll(wantedSelector).length === wanted;
+        }, { timeout: 8000 }, selector, count);
+    } catch (error) {
+        assert.fail("not " + count + " parts were recorded");
+    }
+});
+
+function inPart(world, number, key) {
+    return "#part-" + number + " " + selectorOf(world.pageName, key);
+}
+
+Then("in part {int} {string} says the text {string}", async function partSays(number, key, textKey) {
+    await waitForText(this.page, inPart(this, number, key), textOf(this.pageName, this.language, textKey));
+});
+
+Then("in part {int} {string} says the text {string} with {string}", async function partSaysWith(number, key, textKey, written) {
+    await waitForText(this.page, inPart(this, number, key), textOf(this.pageName, this.language, textKey, valuesOf(written)));
+});
+
+Then("in part {int} {string} is not shown", async function partLineNotShown(number, key) {
+    const hidden = await this.page.evaluate(function readHidden(wantedSelector) {
+        const element = document.querySelector(wantedSelector);
+        return element.hidden === true && getComputedStyle(element).display === "none";
+    }, inPart(this, number, key));
+    assert.equal(hidden, true);
+});
+
+Then("the circle can be seen", async function circleSeen() {
+    const selector = selectorOf(this.pageName, "circle");
+    await this.page.waitForFunction(function seen(wantedSelector) {
+        return getComputedStyle(document.querySelector(wantedSelector)).visibility === "visible";
+    }, { timeout: 8000 }, selector);
+});
+
+Then("the circle cannot be seen", async function circleNotSeen() {
+    const selector = selectorOf(this.pageName, "circle");
+    await this.page.waitForFunction(function unseen(wantedSelector) {
+        return getComputedStyle(document.querySelector(wantedSelector)).visibility === "hidden";
+    }, { timeout: 8000 }, selector);
+});
+
+// "before rest 0 300000, paced paced 300000 600000": the blocks as the start of the session names them in the log.
+Then("the saved file's start names the blocks {string}", async function fileStartBlocks(written) {
+    const file = await savedFile(this.page);
+    const started = file.lines.find(function isStart(line) {
+        return line.type === "pacer-started";
+    });
+    assert.equal(started.blocks.map(function said(block) {
+        return [block.id, block.kind, block.startMs, block.endMs].join(" ");
+    }).join(", "), written);
+});
+
+// "1 before rest, 2 paced paced": the blocks that were shown, as the log has them.
+Then("the saved file's blocks are {string}", async function fileBlocks(written) {
+    const file = await savedFile(this.page);
+    assert.equal(file.lines.filter(function isBlock(line) {
+        return line.type === "block";
+    }).map(function said(line) {
+        return [line.number, line.blockId, line.kind].join(" ");
+    }).join(", "), written);
 });

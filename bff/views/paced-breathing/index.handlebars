@@ -11,6 +11,7 @@
     <section class="card" aria-labelledby="settings-heading">
       <h2 id="settings-heading">{{_t "pacer_settings_heading"}}</h2>
       <p id="settings"></p>
+      <ol class="how" id="parts"></ol>
     </section>
 
     <section class="card" aria-labelledby="how-heading">
@@ -49,8 +50,10 @@
   </div>
 
   <div class="breathing" id="breathing" hidden>
+    <p class="time-left" id="part" hidden></p>
     <div class="ring"><div class="circle" id="circle" data-state="in"></div></div>
     <p class="word" id="word" aria-live="polite"></p>
+    <p class="hint" id="rest-hint" hidden></p>
     <p class="time-left" id="time-left"></p>
     <p class="notice" id="breathing-notice" role="alert" hidden></p>
     <button type="button" id="stop-button" class="quiet">{{_t "pacer_stop"}}</button>
@@ -61,13 +64,6 @@
       <h2 id="done-heading">{{_t "pacer_done_heading"}}</h2>
       <dl class="lines">
         <div class="line"><dt>{{_t "pacer_ended_label"}}</dt><dd id="summary-ended">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_breaths_label"}}</dt><dd id="summary-breaths">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_received_label"}}</dt><dd id="summary-received">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_left_out_label"}}</dt><dd id="summary-left-out">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_sdnn_label"}}</dt><dd id="summary-sdnn">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_rmssd_label"}}</dt><dd id="summary-rmssd">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_pnn50_label"}}</dt><dd id="summary-pnn50">{{_t "pacer_unknown"}}</dd></div>
-        <div class="line"><dt>{{_t "pacer_clock_label"}}</dt><dd id="summary-clock">{{_t "pacer_unknown"}}</dd></div>
         <div class="line"><dt>{{_t "pacer_lost_label"}}</dt><dd id="summary-lost">{{_t "pacer_unknown"}}</dd></div>
         <div class="line"><dt>{{_t "pacer_session_file_label"}}</dt><dd id="summary-session">{{_t "pacer_session_file_none"}}</dd></div>
       </dl>
@@ -76,10 +72,26 @@
         <button type="button" id="save-button" disabled>{{_t "pacer_save"}}</button>
         <button type="button" id="again-button" class="quiet">{{_t "pacer_again"}}</button>
       </div>
-      <p class="page-note">{{_t "pacer_done_note"}}</p>
       <p class="page-note">{{_t "pacer_session_file_note"}}</p>
       <p class="page-note">{{_t "pacer_log_note"}}</p>
     </section>
+    <div class="stage" id="summary-parts"></div>
+    <p class="page-note">{{_t "pacer_done_note"}}</p>
+    <template id="part-template">
+      <section class="card">
+        <h2 data-line="title"></h2>
+        <dl class="lines">
+          <div class="line"><dt>{{_t "pacer_part_ended_label"}}</dt><dd data-line="ended">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line" data-line="breaths-line"><dt>{{_t "pacer_breaths_label"}}</dt><dd data-line="breaths">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line"><dt>{{_t "pacer_received_label"}}</dt><dd data-line="received">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line"><dt>{{_t "pacer_left_out_label"}}</dt><dd data-line="left-out">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line"><dt>{{_t "pacer_sdnn_label"}}</dt><dd data-line="sdnn">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line"><dt>{{_t "pacer_rmssd_label"}}</dt><dd data-line="rmssd">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line"><dt>{{_t "pacer_pnn50_label"}}</dt><dd data-line="pnn50">{{_t "pacer_unknown"}}</dd></div>
+          <div class="line"><dt>{{_t "pacer_clock_label"}}</dt><dd data-line="clock">{{_t "pacer_unknown"}}</dd></div>
+        </dl>
+      </section>
+    </template>
   </div>
 
   <p class="page-note" id="page-note">{{_t "pacer_note"}}</p>

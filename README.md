@@ -73,33 +73,45 @@ which holds the packets they can be worked out from again.
 
 ### Paced breathing
 
-<http://127.0.0.1:4300/paced-breathing> shows a circle that grows while
-you breathe in and shrinks while you breathe out: six breaths a minute,
-five seconds in and five out with no pause, for five minutes. The pace and
-the numbers of the rules on faults are those of a protocol file, the
-project's first (`bff/protocols/paced-breathing-six.json`, a copy of the
-shared repository's). Connect a strap first and its beats are recorded
-meanwhile; the circle can also be followed without one.
+<http://127.0.0.1:4300/paced-breathing> runs a session of fifteen minutes
+in three parts, one after the other with no break: five minutes of
+**rest**, in which nothing is shown to follow; five minutes of **paced
+breathing**, with a circle that grows while you breathe in and shrinks
+while you breathe out, six breaths a minute, five seconds in and five out
+with no pause; and five minutes of rest again. The parts, their times, the
+pace and the numbers of the rules on faults are those of a protocol file,
+the project's first (`bff/protocols/paced-breathing-six.json`, a copy of
+the shared repository's). Connect a strap first and its beats are recorded
+meanwhile; the session can also be run without one.
 
 With a **participant code** and a **session number** typed before the
 start, the page can save a **session file** at the end: whose session it
-was, the protocol it was run from with the hash of its file, every packet
-the strap sent while the circle was shown, each breath in and out as it
-was drawn, and the measures. Its format is the shared repository's, a
-first proposal ([`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec),
+was, the protocol it was run from with the hash of its file, the strap's
+name, every packet the strap sent during the session, each breath in and
+out as it was drawn, and the measures of each part. Its format is the
+shared repository's, a first proposal
+([`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec),
 `biofeedback/spec.md`, "The session file"), and the page saves no file
-those rules refuse. The session file does not hold the strap's name. With
-no code typed, the circle is followed and no session file is written.
+those rules refuse. With no code typed, the session is run and no session
+file is written.
 
-While the circle is shown the page shows nothing else: the word, the time
-left and **Stop**. No figure of the heart is shown then, because that
-would be feedback, and this page is the breathing without it. Afterwards
-it says how many breaths were shown and gives the three measures of the
-beats received meanwhile, with the faults left out by the project's rules,
-and how long those beats add up to against the time on the clock.
-**Save the log** writes the pacer as it was set, the moment each breath
-in and out was shown, and every packet of the strap
-([its format](docs/architecture.md#the-log-of-a-paced-breathing)).
+**The session file holds the strap's name**, which on a Polar strap ends
+in its serial number: it says which strap was worn, and with the
+participant code it ties a person to a thing that can be found again. Keep
+the file as the rest of what a study holds on a person is kept, and take
+the name out of what is published. The file is saved on the disk of the
+computer the session was run on, and no server holds it.
+
+While a session runs the page shows nothing else: which part it is, the
+word (rest, breathe in, breathe out), the time left of the part and
+**Stop**. No figure of the heart is shown then, because that would be
+feedback, and this page is the breathing without it. Afterwards it says,
+part by part, how many breaths were shown and gives the three measures of
+the beats received in that part, with the faults left out by the project's
+rules, and how long those beats add up to against the time on the clock.
+**Save the log** writes the session as it was set, the moment each part,
+each breath in and each breath out was shown, and every packet of the
+strap ([its format](docs/architecture.md#the-log-of-a-paced-breathing)).
 
 Breathe gently and stop if you feel dizzy or unwell. The page is not a
 medical device and not a treatment.
@@ -183,8 +195,9 @@ tokens.
 
 ## Not done yet
 
-A protocol with a rest or with more than one block (the page runs one
-paced block); a protocol file of the researcher's own choosing; feedback;
+A protocol file of the researcher's own choosing (the page runs the one
+it comes with); a sound when a part begins, for a person who rests with
+their eyes closed; feedback;
 exports as tables; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
 part's own in the design tokens; the design tokens among the files

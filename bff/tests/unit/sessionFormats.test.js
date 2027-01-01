@@ -27,6 +27,7 @@ const sessionCases = read("tests", "shared", "session-file-cases.json");
 const protocols = {
     "paced-breathing-six": read("protocols", "paced-breathing-six.json"),
     "examples/rest-paced-rest": read("tests", "shared", "examples", "rest-paced-rest.json"),
+    "examples/paced-alone": read("tests", "shared", "examples", "paced-alone.json"),
     "examples/a-short-session": read("tests", "shared", "examples", "a-short-session.json")
 };
 const sessions = {
@@ -85,10 +86,10 @@ test("the copies are the files of cases this test was written for", function () 
     assert.ok(protocolCases.cases.length >= 90);
     assert.equal(sessionCases.format, "open-tests/biofeedback-session-cases");
     assert.equal(sessionCases.formatVersion, 1);
-    assert.ok(sessionCases.cases.length >= 102);
+    assert.ok(sessionCases.cases.length >= 105);
 });
 
-test("the protocol the app comes with and the two examples are accepted", function () {
+test("the protocol the app comes with and the three examples are accepted", function () {
     for (const name of Object.keys(protocols)) {
         assert.deepEqual(findProtocolProblems(protocols[name]), [], name);
     }
@@ -126,7 +127,7 @@ test("every case of a session file has the problems written for it, and no other
         assert.deepEqual(flat(found), flat(one.problems), one.name);
         refused += found.length > 0 ? 1 : 0;
     }
-    assert.ok(refused >= 75);
+    assert.ok(refused >= 77);
 });
 
 function near(value, expected, where) {

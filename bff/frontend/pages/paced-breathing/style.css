@@ -50,6 +50,12 @@ button.main { font-size: 1.125rem; padding: 0.75rem 2rem; }
 
 .word { font-size: 2rem; font-weight: 600; line-height: 1.2; }
 
+/* In a rest there is nothing to follow: the ring stays, empty, so that
+   the page does not jump when the circle comes. */
+.circle[data-state="rest"] { visibility: hidden; }
+
+.hint { max-width: 24rem; color: var(--interface-text-secondary); }
+
 .time-left {
   color: var(--interface-text-secondary);
   font-variant-numeric: tabular-nums;

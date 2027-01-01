@@ -286,35 +286,52 @@ will have a format of its own in `open-tests-spec`.
 
 ### The paced breathing (`pages/paced-breathing`)
 
-A circle that grows while the person breathes in and shrinks while they
-breathe out. The page has three stages and shows one at a time: `setup`
-(the pace, what to know, the strap), `breathing` (the circle, the word,
-the time left and "Stop", and nothing else) and `done` (what was
-recorded).
+A session of rest and of breathing at a set pace. The page has three
+stages and shows one at a time: `setup` (the parts of the session, what to
+know, the strap, whose session it is), `breathing` (a session runs: the
+part, the word, the time left and "Stop", with the circle in a paced
+block, and nothing else) and `done` (what was recorded).
 
-- **The pace is a protocol file's.** The server reads
+- **The session is a protocol file's.** The server reads
   `protocols/paced-breathing-six.json`, a copy of the shared repository's
-  first protocol (six breaths a minute, five seconds in and five out with
-  no pause, for five minutes, decided on 30 December 2026), takes the
-  SHA-256 of its bytes and hands both to the page (`readProtocol`). The
-  page holds the file to the shared rules (`findProtocolProblems`) and
-  takes its pace and the three numbers of the rules on faults from it
-  (`planPacedBlock`). It runs a protocol of one paced block; a protocol
-  with a rest or with more blocks is refused and not run in part, and then
-  nothing can be started.
+  first protocol (five minutes of rest, five paced at six breaths a
+  minute, five of rest), takes the SHA-256 of its bytes and hands both to
+  the page (`readProtocol`). The page holds the file to the shared rules
+  (`findProtocolProblems`) and takes from it the blocks, when each begins
+  and ends, and the three numbers of the rules on faults (`planBlocks`). A
+  file the rules refuse is not run in part, and then nothing can be
+  started.
+- **The blocks follow one another with nothing between them**, by the
+  clock: which block a session is in at a moment, and what is left of it,
+  is a rule (`blockAt`). In a rest nothing is shown to follow: the ring
+  stays, empty, and the page says to sit quietly with the eyes open. The
+  breaths of a paced block are counted from the start of the block.
 - **Whose session it is** is typed before the start: a participant code
   and a session number, both there and right or both empty
   (`describeSessionEntry`). With half of them nothing is started.
-- **The session file** is made from the log when the circle ends
-  (`buildSession`): the session runs from the start of the pacer to its
-  end, every time in it is counted from its start, and the outcomes of
-  its one block are those of the block's packets (`measureBlock`). Its
-  format is the shared repository's ("The session file" in
-  `docs/biofeedback-spec.md`). Before it is handed over it is held to the
-  shared rules (`findSessionProblems`), and a file they refuse is not
-  saved. It does not hold the strap's name, which the log does.
-  `findProtocolProblems`, `findSessionProblems` and `measureBlock` are
-  held to the shared cases of protocol files and of session files.
+- **The log is read once, when the session ends** (`readBreathing`): its
+  connections, its packets, what happened to the page, and its blocks,
+  each with what the shared rules give for its packets (`measureBlock`).
+  A block begins when the protocol says and ends when its time is over or
+  when the session was stopped, whichever came first; a block the session
+  never reached is not among them. A packet that arrives at the moment a
+  block begins is that block's, and one that arrives as it ends is not.
+  **What the page says at the end and the session file are both taken
+  from this reading**, so that the two cannot say different things
+  (`describeSummary`, `buildSession`).
+- **The session file** has the shared repository's format ("The session
+  file" in `docs/biofeedback-spec.md`). Before it is handed over it is
+  held to the shared rules (`findSessionProblems`), and a file they refuse
+  is not saved. It holds the strap's name, as the log does; the page says
+  so beside the button. It is saved on the disk of the computer the
+  session was run on, and no server holds it. `findProtocolProblems`,
+  `findSessionProblems` and `measureBlock` are held to the shared cases
+  of protocol files and of session files.
+- **The cards of the parts are made by the script.** A protocol says how
+  many blocks there are, so the lines of the list before the start and
+  the cards at the end cannot be written in the view one by one: the view
+  has one `template` of a card with its labels, and the script makes a
+  copy for each part and writes the figures into it as text.
 - **Where the circle is** at a moment is a rule (`pacerAt`): which breath,
   in or out, and how wide. The width goes with the time in a straight
   line, from the smallest (`smallestScale`, 0.3 of the full width) to the
@@ -326,20 +343,19 @@ recorded).
   asks the rule where the circle is. A browser draws when it can, and a
   hidden page is not drawn at all; a pacer that counted its drawings would
   fall behind.
-- **No figure of the heart while the circle is shown.** A figure would be
+- **No figure of the heart while a session runs.** A figure would be
   feedback, and this page is the breathing without it, the condition a
   study needs beside the one with feedback. The measures are said after.
-- **What is measured** is what the strap sent while the circle was shown,
-  by the same rules as on the sensor check (`measureRuns`). The first
-  packet after the start may still bring a beat from just before it.
-  With the measures the page says how long those beats add up to against
-  the clock (`beatsAgainstClock`), from the first packet with a beat after
-  the start to the last before the end.
-- **The screen is kept on** while the circle is shown (`drivers/screen.js`,
+- **What is measured** is what the strap sent in each block, by the shared
+  rules on the outcomes of a block (`measureBlock`), which are those of
+  the sensor check one block at a time. The first packet of a block may
+  still bring a beat from just before it. With the measures the page says
+  how long the beats of the block add up to against the clock.
+- **The screen is kept on** while a session runs (`drivers/screen.js`,
   the browser's wake lock), where the browser can: a device nobody touches
-  for five minutes turns its screen off. A browser that cannot is no
+  for fifteen minutes turns its screen off. A browser that cannot is no
   reason to stop; the log says which it was.
-- **The circle can be followed without a strap**, and in a browser that
+- **A session can be run without a strap**, and in a browser that
   has no Bluetooth. What cannot be done is to start while a strap is half
   connected.
 
@@ -349,18 +365,23 @@ recorded).
 check, with the same first line but for its `format`,
 `open-tests/biofeedback-paced-breathing-log`, and the same lines for the
 strap (`connecting`, `connected`, `packet`, `lost`, `disconnected`,
-`failed`) and for `visibility`. It has these lines of its own:
+`failed`) and for `visibility`. Its first line says `formatVersion` 2:
+version 1 was of one paced block, with `inMs` and `outMs` in
+`pacer-started` and no `block` lines. It has these lines of its own:
 
 | `type` | When | What else it holds |
 |---|---|---|
-| `pacer-started` | "Start" was pressed | `inMs`, `outMs`, `totalMs`; `shape` (`circle`), `motion` (`linear`), `smallestScale`; `strap`: whether one was connected; `blockId`, `protocolId`, `protocolVersion`, `protocolSHA256`: the block and the protocol file it is of; `participant`, `sessionNumber`, `sessionId`: whose session it is and its id, each `null` when no participant code was typed |
-| `phase` | a breath in or a breath out was first drawn | `phase`: `in` or `out`; `breath`: its number, from 1 |
+| `pacer-started` | "Start" was pressed | `blocks`: the blocks of the session as the page runs them, each with its `id`, `kind`, `startMs` and `endMs` counted from the start, and `inMs` and `outMs` (`null` in a rest); `totalMs`; `shape` (`circle`), `motion` (`linear`), `smallestScale`; `strap`: whether one was connected; `protocolId`, `protocolVersion`, `protocolSHA256`: the protocol file; `participant`, `sessionNumber`, `sessionId`: whose session it is and its id, each `null` when no participant code was typed |
+| `block` | a block was first drawn | `number`: which of the session's blocks, from 1; `blockId`; `kind`: `rest` or `paced` |
+| `phase` | a breath in or a breath out was first drawn | `phase`: `in` or `out`; `breath`: its number, from 1 in each block; `blockId` |
 | `screen` | the browser was asked to keep the screen on | `kept`: whether it does |
 | `pacer-ended` | the whole time was over, or "Stop" was pressed | `reason`: `finished` or `stopped` |
 
-A `phase` line has the time of the drawing that first showed it, so it
-says what the person could see, to within one drawing. A phase that was
-never drawn (the page was hidden while it went by) has no line: with the
+A `block` line and a `phase` line have the time of the drawing that first
+showed them, so they say what the person could see, to within one drawing.
+A phase or a block that was never drawn (the page was hidden while it went
+by) has no line; the session file still has the block, which began and
+ended by the clock, with the packets that came in it. With the
 `visibility` lines, the file shows where the circle was not there to
 follow. The page does not measure breathing: the file says what was
 shown, not what the person did.

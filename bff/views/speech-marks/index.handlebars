@@ -1,0 +1,95 @@
+<main class="page">
+  <header class="page-header">
+    <p class="back"><a href="{{links.home}}">{{_t "marks_back"}}</a></p>
+    <h1>{{_t "marks_title"}}</h1>
+    <p class="page-lead">{{_t "marks_lead"}}</p>
+  </header>
+
+  <section class="card" aria-labelledby="steps-heading">
+    <h2 id="steps-heading">{{_t "marks_steps_heading"}}</h2>
+    <ol class="steps">
+      <li>{{_t "marks_step_open"}}</li>
+      <li>{{_t "marks_step_video"}}</li>
+      <li>{{_t "marks_step_check"}}</li>
+      <li>{{_t "marks_step_correct"}}</li>
+      <li>{{_t "marks_step_compare"}}</li>
+      <li>{{_t "marks_step_save"}}</li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="log-heading">
+    <h2 id="log-heading">{{_t "marks_log_heading"}}</h2>
+    <label class="field"><span>{{_t "marks_file_label"}}</span><input type="file" id="file-input" accept=".jsonl"></label>
+    <p class="status" id="state-status" data-state="waiting" aria-live="polite">{{_t "marks_state_none"}}</p>
+    <label class="field"><span>{{_t "marks_recording_label"}}</span><select id="recording-select" disabled></select></label>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "marks_phrase_label"}}</dt><dd id="log-phrase">{{_t "marks_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "marks_length_label"}}</dt><dd id="log-length">{{_t "marks_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "marks_pictures_label"}}</dt><dd id="log-pictures">{{_t "marks_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "marks_not_taken_label"}}</dt><dd id="log-not-taken">{{_t "marks_unknown"}}</dd></div>
+    </dl>
+    <label class="field"><span>{{_t "marks_video_label"}}</span><input type="file" id="video-input" accept="video/mp4,video/webm,.mp4,.webm" disabled></label>
+    <p class="status" id="video-status" data-state="waiting" aria-live="polite">{{_t "marks_video_no_log"}}</p>
+    <p class="page-note">{{_t "marks_video_note"}}</p>
+  </section>
+
+  <section class="card chart-card" aria-labelledby="chart-heading">
+    <h2 id="chart-heading">{{_t "marks_chart_heading"}}</h2>
+    <div class="chart-scroll" id="chart-scroll">
+      <svg class="chart" id="chart" role="img" aria-label="{{_t "marks_chart_label"}}" width="0" height="0">
+        <g id="chart-bands"></g>
+        <g id="chart-ticks"></g>
+        <polyline class="trace trace-lips" id="trace-lips" points=""></polyline>
+        <polyline class="trace trace-speed" id="trace-speed" points=""></polyline>
+        <polyline class="trace trace-loudness" id="trace-loudness" points=""></polyline>
+        <g id="chart-lines"></g>
+        <line class="playhead" id="chart-playhead" x1="0" x2="0" y1="0" y2="0" visibility="hidden"></line>
+      </svg>
+    </div>
+    <div class="beside">
+      <video class="player" id="player" controls playsinline hidden aria-label="{{_t "marks_player_label"}}"></video>
+      <svg class="overlay" id="overlay" viewBox="0 0 600 100" preserveAspectRatio="none" role="img" aria-label="{{_t "marks_overlay_label"}}">
+        <g id="overlay-lines"></g>
+      </svg>
+    </div>
+    <p class="page-note">{{_t "marks_overlay_note"}}</p>
+    <p class="status" id="hint-status" data-state="waiting" aria-live="polite">{{_t "marks_hint_none"}}</p>
+  </section>
+
+  <section class="card" aria-labelledby="repetitions-heading">
+    <h2 id="repetitions-heading">{{_t "marks_repetitions_heading"}}</h2>
+    <p class="page-note">{{_t "marks_chart_note"}}</p>
+    <ol class="repetitions" id="repetitions"></ol>
+    <div class="controls">
+      <button type="button" id="add-button" class="quiet" disabled>{{_t "marks_add"}}</button>
+    </div>
+    <template id="repetition-template">
+      <li class="repetition">
+        <h3 data-line="title"></h3>
+        <label class="field"><span>{{_t "marks_start_label"}}</span><input type="number" step="0.005" data-line="start"></label>
+        <label class="field"><span>{{_t "marks_end_label"}}</span><input type="number" step="0.005" data-line="end"></label>
+        <button type="button" class="quiet" data-line="play" disabled>{{_t "marks_play"}}</button>
+        <button type="button" class="quiet" data-line="remove">{{_t "marks_remove"}}</button>
+        <p class="status" data-line="given" data-state="waiting"></p>
+        <p class="page-note" data-line="origin"></p>
+      </li>
+    </template>
+  </section>
+
+  <section class="card" aria-labelledby="index-heading">
+    <h2 id="index-heading">{{_t "marks_index_heading"}}</h2>
+    <dl class="lines">
+      <div class="line"><dt>{{_t "marks_index_label"}}</dt><dd id="index-value" aria-live="polite">{{_t "marks_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "marks_taken_label"}}</dt><dd id="index-taken">{{_t "marks_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "marks_signal_label"}}</dt><dd id="index-signal">{{_t "marks_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "marks_settings_label"}}</dt><dd id="index-settings">{{_t "marks_unknown"}}</dd></div>
+    </dl>
+    <p class="page-note">{{_t "marks_settings_note"}}</p>
+    <div class="controls">
+      <button type="button" id="save-button" disabled>{{_t "marks_save"}}</button>
+    </div>
+    <p class="page-note">{{_t "marks_save_note"}}</p>
+  </section>
+
+  <p class="page-note">{{_t "marks_note"}}</p>
+</main>

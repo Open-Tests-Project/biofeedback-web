@@ -1,0 +1,129 @@
+/* The marks: what is its own beside what every page shares. */
+
+/* A field under its name, as wide as it is given. */
+.field { display: grid; gap: calc(var(--gap) / 4); font-size: 0.875rem; color: var(--interface-text-secondary); }
+
+.field input,
+.field select {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--interface-text);
+  background: var(--interface-page);
+  border: 1px solid var(--interface-border);
+  border-radius: 8px;
+  padding: 0.5rem 0.625rem;
+  min-width: 0;
+}
+
+/* The drawing stays in sight while the list of the repetitions under it
+   is moved: a mark is chosen in the list and put on the drawing. A field
+   that is gone to comes to rest under the drawing and not behind it. On
+   a screen too low for both, the drawing moves with the page. */
+@media (min-height: 52rem) {
+  .chart-card { position: sticky; top: 0; z-index: 1; gap: calc(var(--gap) / 2); }
+  .repetition input,
+  .repetition button { scroll-margin-top: 40rem; }
+}
+
+/* The video of the recording beside the repetitions laid over one
+   another, under the drawing: small, to leave the drawing and the list
+   in sight (its own controls make it as large as the screen), and the
+   camera's own picture, not turned as in a mirror. With it the card is a
+   little taller, and the screen has to be too for the card to stay. */
+.beside { display: flex; flex-wrap: wrap; gap: calc(var(--gap) / 2); }
+.beside .overlay { flex: 1 1 12rem; width: auto; min-width: 0; }
+
+.player {
+  flex: none;
+  display: block;
+  height: 9rem;
+  max-width: 100%;
+  background: var(--interface-grouped);
+  border: 1px solid var(--interface-border);
+  border-radius: 8px;
+}
+
+.player[hidden] { display: none; }
+.beside:has(.player:not([hidden])) .overlay { height: 9rem; }
+
+@media (min-height: 52rem) and (max-height: 55rem) {
+  .chart-card:has(.player:not([hidden])) { position: static; }
+}
+
+@media (min-height: 55rem) {
+  .chart-card:has(.player:not([hidden])) ~ .card .repetition input,
+  .chart-card:has(.player:not([hidden])) ~ .card .repetition button { scroll-margin-top: 42.5rem; }
+}
+
+/* Where the video is, on the drawing. */
+.playhead { stroke: var(--accent); stroke-width: 2; }
+
+.chart-card .page-note,
+.chart-card .status { margin: 0; }
+
+/* What to do, a step each. */
+.steps { margin: 0; padding-left: 1.25rem; display: grid; gap: calc(var(--gap) / 2); }
+
+/* The drawing is as wide as the recording is long, and is moved along
+   under the card: a second is always as wide as a second. */
+.chart-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--interface-border);
+  border-radius: 8px;
+  background: var(--interface-page);
+}
+
+.chart { display: block; cursor: crosshair; }
+
+.trace { fill: none; stroke-linejoin: round; }
+.trace-lips { stroke: var(--interface-text); stroke-width: 1.5; }
+.trace-speed { stroke: var(--interface-text-secondary); stroke-width: 1; }
+.trace-loudness { stroke: var(--accent); stroke-width: 1; }
+
+.tick { stroke: var(--interface-border); stroke-width: 1; }
+.tick-text { fill: var(--interface-text-secondary); font-size: 0.6875rem; }
+
+/* A repetition: a band from its start to its end, and a line at each.
+   The one a click moves is drawn heavier. */
+.band { fill: var(--interface-positive); fill-opacity: 0.14; }
+.band[data-state="error"] { fill: var(--interface-warning); }
+.mark { stroke: var(--interface-positive); stroke-width: 1.5; }
+.mark[data-state="error"] { stroke: var(--interface-warning); }
+.mark[data-chosen="true"] { stroke-width: 4; }
+
+/* The number of a repetition, at the start of its band. */
+.band-text { fill: var(--interface-text); font-size: 0.75rem; font-weight: 600; }
+
+/* The repetitions over one another: as wide as the card, whatever their
+   number, and a line as thick on every screen. */
+.overlay {
+  display: block;
+  width: 100%;
+  height: 6.5rem;
+  border: 1px solid var(--interface-border);
+  border-radius: 8px;
+  background: var(--interface-page);
+}
+
+.overlay-line { fill: none; stroke: var(--interface-text-secondary); stroke-width: 1; stroke-opacity: 0.7; vector-effect: non-scaling-stroke; }
+.overlay-line[data-chosen="true"] { stroke: var(--accent); stroke-width: 2.5; stroke-opacity: 1; }
+
+.repetitions { display: grid; gap: var(--gap); margin: 0; padding: 0; list-style: none; }
+
+.repetition {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+  gap: calc(var(--gap) / 2) var(--gap);
+  align-items: end;
+  padding-top: var(--gap);
+  border-top: 1px solid var(--interface-border);
+}
+
+.repetition h3 { grid-column: 1 / -1; margin: 0; font-size: 1rem; }
+.repetition .status,
+.repetition .page-note { grid-column: 1 / -1; margin: 0; }
+.repetition input[data-chosen="true"] { border-color: var(--accent); outline: 2px solid var(--accent); }
+
+@media (max-width: 30rem) {
+  .repetition { grid-template-columns: 1fr; }
+}

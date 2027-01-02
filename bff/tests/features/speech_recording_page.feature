@@ -1,8 +1,11 @@
 Feature: The speech recording keeps where the lips were and how loud the voice was
   A person says one phrase several times in front of the camera and the
   microphone. The page finds the face in every picture and measures the
-  sound a hundred times a second, and what it keeps of a recording is
-  numbers: no picture and no sound. The camera and the microphone of
+  sound a hundred times a second, and what its log keeps of a recording
+  is numbers: no picture and no sound. The video and the sound themselves
+  are kept beside it, in a file of their own, unless the person says not
+  to: with them each repetition can be seen and heard when it is marked.
+  The camera and the microphone of
   these scenarios are not there: the page is given a drawing with no face
   in it and a steady tone. The face tracker and the measure of the sound
   are the real ones, run from the files of this server.
@@ -20,6 +23,8 @@ Feature: The speech recording keeps where the lips were and how loud the voice w
     And "camera_facts" says the text "speech_unknown"
     And "live_face" says the text "speech_unknown"
     And "tally_pictures" says the text "speech_unknown"
+    And "tally_video" says the text "speech_video_none"
+    And "save_video_button" cannot be pressed
     And the page looks as its style says
     And leaving the page does not ask before anything happened
 
@@ -57,20 +62,47 @@ Feature: The speech recording keeps where the lips were and how loud the voice w
     Then "state_status" says the text "speech_state_recording"
     And "start_button" cannot be pressed
     And "phrase_input" cannot be pressed
+    And "keep_input" cannot be pressed
+    And "tally_video" says the text "speech_video_running"
+    And "save_video_button" cannot be pressed
     When I wait 1.5 seconds
     And I press "stop_button"
     Then "state_status" says the text "speech_state_ready"
+    And "save_video_button" can be pressed
     And leaving the page asks first
     When I press "save_button"
     Then a file is saved whose name starts with "speech-recording-" and ends with "Z.jsonl"
     And the saved file's first line names the format "open-tests/biofeedback-speech-recording-log"
-    And the saved file's types, in no order, are "asked, camera-on, tracker-ready, meter-ready, recording-started, clock, picture, loudness, recording-ended"
+    And the saved file's types, in no order, are "asked, camera-on, tracker-ready, meter-ready, recording-started, video-started, video-running, clock, picture, loudness, recording-ended, video-ended"
     And the saved file's line of the type "recording-started" says "number=1, phrase=Buy Bobby a puppy"
     And the saved file's line of the type "recording-ended" says "number=1, reason=stopped"
     And the saved file has more than 20 lines of the type "picture"
     And the saved file has more than 100 lines of the type "loudness"
     And the saved recording holds numbers only, in windows of sound that follow one another
     And the saved file says which tracker ran and with which model
+    And leaving the page asks first
+    When I press "save_video_button"
+    Then the video of recording 1 is saved as the file the log names, by its name, its size and the mark of its bytes
+    And the saved video can be played: it holds the camera's picture and the sound, for about as long as the recording lasted
+    And "tally_video" says the text "speech_video_saved" with "count=1"
+    And "save_video_button" cannot be pressed
+    And leaving the page does not ask
+
+  Scenario: Numbers only, when the person says so
+    Given a camera and a microphone are there
+    When I open the speech recording
+    And I press "turn_on_button"
+    And I type "Buy Bobby a puppy" into "phrase_input"
+    And I untick "keep_input"
+    And I press "start_button"
+    Then "state_status" says the text "speech_state_recording"
+    And "tally_video" says the text "speech_video_none"
+    When I wait 0.5 seconds
+    And I press "stop_button"
+    Then "save_video_button" cannot be pressed
+    When I press "save_button"
+    Then the saved file's types, in no order, are "asked, camera-on, tracker-ready, meter-ready, recording-started, clock, picture, loudness, recording-ended"
+    And no video was kept, and the log names none
     And leaving the page does not ask
 
   Scenario: Turning off ends a recording and gives the camera back
@@ -88,6 +120,8 @@ Feature: The speech recording keeps where the lips were and how loud the voice w
     When I press "save_button"
     Then the saved file's line of the type "recording-ended" says "number=1, reason=turned-off"
     And the saved file has 1 line of the type "off"
+    And the saved file has 1 line of the type "video-ended"
+    And "save_video_button" can be pressed
 
   Scenario: The person does not allow the camera
     Given a camera and a microphone are there
@@ -123,6 +157,7 @@ Feature: The speech recording keeps where the lips were and how loud the voice w
     When I press "save_button"
     Then the saved file's line of the type "recording-ended" says "number=1, reason=MEDIA_ENDED"
     And the saved file has 1 line of the type "lost"
+    And the saved file has 1 line of the type "video-ended"
 
   Scenario: A browser that cannot record
     Given a browser that has no camera to ask for

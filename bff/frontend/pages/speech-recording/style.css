@@ -28,3 +28,7 @@
   padding: 0.5rem 0.625rem;
   min-width: 0;
 }
+
+/* A box to tick, before what it says. */
+.check { display: flex; gap: calc(var(--gap) / 2); align-items: flex-start; }
+.check input { margin-top: 0.25rem; accent-color: var(--accent); }

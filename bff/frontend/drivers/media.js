@@ -6,7 +6,9 @@
 // and only at a secure address (localhost or https).
 //
 // What comes from them stays in the page: nothing here sends a picture or
-// a sound anywhere, and nothing keeps one.
+// a sound anywhere, and nothing here keeps one: a page that keeps the
+// video of a recording does so with the driver of the recorder, when the
+// person says so.
 //======================
 
 // One fact the browser tells about a track, or null when it does not say.

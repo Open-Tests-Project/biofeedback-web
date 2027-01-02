@@ -17,6 +17,8 @@ const describeState = require("frontend/pages/speech-recording/src/features/desc
 const describeFacts = require("frontend/pages/speech-recording/src/features/describeFacts");
 const describeLive = require("frontend/pages/speech-recording/src/features/describeLive");
 const describeTally = require("frontend/pages/speech-recording/src/features/describeTally");
+const describeVideo = require("frontend/pages/speech-recording/src/features/describeVideo");
+const videoFileName = require("frontend/pages/speech-recording/src/features/videoFileName");
 const lipGap = require("frontend/pages/speech-recording/src/features/lipGap");
 const newTally = require("frontend/pages/speech-recording/src/features/newTally");
 const addPictureToTally = require("frontend/pages/speech-recording/src/features/addPictureToTally");
@@ -296,5 +298,54 @@ test("the tracker's package is held at the version that sends nothing, and the d
     for (const file of ["vision_bundle.cjs", path.join("wasm", "vision_wasm_internal.js")]) {
         const source = fs.readFileSync(path.resolve(folder, file), "utf8");
         assert.ok(!/\/v1\/log|odml\.|sendBeacon/.test(source), file);
+    }
+});
+
+test("a log is not saved while a video is still being put together", function () {
+    const inputs = { state: "ready", failure: null, browserReady: true, hasPhrase: true, hasLog: true };
+    assert.equal(describeState(Object.assign({ finishing: false }, inputs)).canSave, true);
+    assert.equal(describeState(Object.assign({ finishing: true }, inputs)).canSave, false);
+    assert.equal(describeState(Object.assign({ finishing: true }, inputs, { hasLog: false })).canSave, false);
+    // Everything else is as it was.
+    assert.equal(describeState(Object.assign({ finishing: true }, inputs)).canStart, true);
+});
+
+test("a video's file is named after the log, the recording and the kind of file", function () {
+    const inputs = { openedAt: "2027-01-01T10:20:30.456Z", number: 2 };
+    assert.equal(videoFileName(Object.assign({ mimeType: "video/mp4;codecs=avc1,mp4a.40.2" }, inputs)), "speech-recording-20270101T102030Z-2.mp4");
+    assert.equal(videoFileName(Object.assign({ mimeType: "video/webm;codecs=vp9,opus" }, inputs)), "speech-recording-20270101T102030Z-2.webm");
+    assert.equal(videoFileName(Object.assign({ mimeType: "video/webm" }, inputs)), "speech-recording-20270101T102030Z-2.webm");
+    assert.equal(videoFileName(Object.assign({ mimeType: "video/x-matroska;codecs=avc1" }, inputs)), "speech-recording-20270101T102030Z-2.mkv");
+    assert.equal(videoFileName({ openedAt: "2027-01-01T10:20:30Z", number: 11, mimeType: "video/mp4" }), "speech-recording-20270101T102030Z-11.mp4");
+    // The log of the same page is the same name without the number and with its own ending.
+    assert.ok(videoFileName(Object.assign({ mimeType: "video/mp4" }, inputs)).startsWith("speech-recording-20270101T102030Z"));
+});
+
+test("the page says what it holds of the videos, and one can be saved when nothing is under way", function () {
+    const nothing = { running: false, finishing: 0, failure: null, videos: [] };
+    assert.deepEqual(describeVideo(nothing), { textKey: "speech_video_none", values: {}, canSave: false });
+    const first = { number: 1, bytes: 9449999, saved: false };
+    const second = { number: 2, bytes: 1050000, saved: false };
+    // The earliest that is not saved, its size to a tenth of a megabyte, and how many wait.
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { videos: [first, second] })),
+        { textKey: "speech_video_waiting", values: { number: 1, size: 9.4, count: 2 }, canSave: true });
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { videos: [Object.assign({}, first, { saved: true }), second] })),
+        { textKey: "speech_video_waiting", values: { number: 2, size: 1.1, count: 1 }, canSave: true });
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { videos: [Object.assign({}, first, { saved: true }), Object.assign({}, second, { saved: true })] })),
+        { textKey: "speech_video_saved", values: { count: 2 }, canSave: false });
+    // While one is recorded or put together, that is said, and none is saved.
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { running: true, videos: [first] })), { textKey: "speech_video_running", values: {}, canSave: false });
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { finishing: 1, videos: [first] })), { textKey: "speech_video_finishing", values: {}, canSave: false });
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { running: true, finishing: 1 })).textKey, "speech_video_running");
+    // One that was not kept is said with its reason, and an earlier one can still be saved.
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { failure: "VIDEO_NOT_WRITTEN_HERE" })), { textKey: "speech_video_not_here", values: {}, canSave: false });
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { failure: "VIDEO_NOT_KEPT", videos: [first] })), { textKey: "speech_video_failed", values: {}, canSave: true });
+    assert.deepEqual(describeVideo(Object.assign({}, nothing, { failure: "toString" })).textKey, "speech_video_failed");
+});
+
+test("the kinds of file a video is kept in are the ones the page names, the one whose sound stood nearest its picture first", function () {
+    assert.deepEqual(context.videoTypes, ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus", "video/webm", "video/mp4;codecs=avc1,mp4a.40.2"]);
+    for (const type of context.videoTypes) {
+        assert.match(videoFileName({ openedAt: "2027-01-01T10:20:30.456Z", number: 1, mimeType: type }), /\.(mp4|webm)$/);
     }
 });

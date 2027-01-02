@@ -10,6 +10,7 @@ const describeState = require("frontend/pages/speech-recording/src/features/desc
 const describeFacts = require("frontend/pages/speech-recording/src/features/describeFacts");
 const describeLive = require("frontend/pages/speech-recording/src/features/describeLive");
 const describeTally = require("frontend/pages/speech-recording/src/features/describeTally");
+const describeVideo = require("frontend/pages/speech-recording/src/features/describeVideo");
 const lipGap = require("frontend/pages/speech-recording/src/features/lipGap");
 const newTally = require("frontend/pages/speech-recording/src/features/newTally");
 const addPictureToTally = require("frontend/pages/speech-recording/src/features/addPictureToTally");
@@ -25,6 +26,9 @@ const trackPictureService = require("frontend/pages/speech-recording/src/service
 const readClockService = require("frontend/pages/speech-recording/src/services/readClock");
 const turnOffService = require("frontend/pages/speech-recording/src/services/turnOff");
 const saveLogService = require("frontend/pages/speech-recording/src/services/saveLog");
+const startVideoService = require("frontend/pages/speech-recording/src/services/startVideo");
+const endVideoService = require("frontend/pages/speech-recording/src/services/endVideo");
+const saveVideoService = require("frontend/pages/speech-recording/src/services/saveVideo");
 
 //=====================
 // The glue of the speech recording: it listens to the buttons, to the
@@ -54,7 +58,8 @@ function render() {
         failure: context.failure,
         browserReady: context.browserReady,
         hasPhrase: readPhrase(elements.get("phrase_input").value).ok,
-        hasLog: context.log.length > 0
+        hasLog: context.log.length > 0,
+        finishing: context.finishing > 0
     });
     write("state_status", state);
     elements.get("state_status").dataset.state = state.state;
@@ -63,7 +68,12 @@ function render() {
     elements.get("start_button").disabled = !state.canStart;
     elements.get("stop_button").disabled = !state.canStop;
     elements.get("phrase_input").disabled = !state.canType;
+    elements.get("keep_input").disabled = !state.canType;
     elements.get("save_button").disabled = !state.canSave;
+
+    const video = describeVideo({ running: context.video !== null, finishing: context.finishing, failure: context.videoFailure, videos: context.videos });
+    write("tally_video", video);
+    elements.get("save_video_button").disabled = !video.canSave;
 
     // The notice about the browser is there only when something is wrong.
     const notice = elements.get("browser_notice");
@@ -113,6 +123,35 @@ function logClock() {
     }
 }
 
+//=====================
+// Ends the keeping of a recording's video and sound: the file is put
+// together, its bytes are marked, and the log says which file it is. The
+// page holds the file until the person saves it.
+//======================
+async function finishVideo(kept) {
+    context.finishing += 1;
+    const ended = await endVideoService({ recording: kept.recording, openedAt: context.openedAt, number: kept.number });
+    context.finishing -= 1;
+    if (ended.ok) {
+        context.log.push({
+            type: "video-ended",
+            t: performance.now(),
+            number: kept.number,
+            file: ended.data.name,
+            mimeType: ended.data.mimeType,
+            bytes: ended.data.bytes,
+            sha256: ended.data.sha256,
+            videoBitsPerSecond: ended.data.videoBitsPerSecond,
+            audioBitsPerSecond: ended.data.audioBitsPerSecond
+        });
+        context.videos.push({ number: kept.number, name: ended.data.name, blob: ended.data.blob, bytes: ended.data.bytes, saved: false });
+    } else {
+        context.log.push({ type: "video-failed", t: performance.now(), number: kept.number, reason: ended.message });
+        context.videoFailure = ended.message;
+    }
+    render();
+}
+
 // Ends the recording that runs, if one does, and says in the log why.
 function endRecording(reason) {
     if (context.state !== "recording") {
@@ -122,6 +161,13 @@ function endRecording(reason) {
     context.clockTimer = null;
     logClock();
     context.log.push({ type: "recording-ended", t: performance.now(), number: context.recordings, reason: reason });
+    if (context.video !== null) {
+        const kept = context.video;
+        context.video = null;
+        // The recorder is told to stop now, before the camera is given
+        // back; the file comes a moment later, and nothing waits for it.
+        void finishVideo(kept);
+    }
 }
 
 // Turns off whatever is on and forgets it.
@@ -281,7 +327,27 @@ const callbacks = {
         context.tally = newTally({ startedAt: now });
         context.log.push({ type: "recording-started", t: now, number: context.recordings, phrase: phrase.phrase });
         context.state = "recording";
+        context.videoFailure = null;
         logClock();
+        if (elements.get("keep_input").checked) {
+            const number = context.recordings;
+            const video = startVideoService({
+                stream: context.stream,
+                types: context.videoTypes,
+                onRunning: function videoRuns(told) {
+                    context.log.push({ type: "video-running", t: told.at, number: number });
+                }
+            });
+            if (video.ok) {
+                context.video = { recording: video.data.recording, number: number };
+                // The time of this line is the moment the recorder was
+                // asked to start: where the video's own time begins.
+                context.log.push({ type: "video-started", t: video.data.recording.calledAt, number: number, mimeType: video.data.mimeType });
+            } else {
+                context.log.push({ type: "video-failed", t: performance.now(), number: number, reason: video.message });
+                context.videoFailure = video.message;
+            }
+        }
         context.clockTimer = setInterval(logClock, 1000);
         render();
     },
@@ -305,6 +371,24 @@ const callbacks = {
         }
     },
 
+    // One video at a click, the earliest that is not saved yet: a
+    // browser lets a page hand over one file for each press.
+    saveVideo: function saveVideoPressed() {
+        const video = context.videos.find(function notSaved(one) {
+            return !one.saved;
+        });
+        if (video === undefined) {
+            return;
+        }
+        const result = saveVideoService({ name: video.name, blob: video.blob });
+        if (result.ok) {
+            video.saved = true;
+            // The page holds the file no longer: it is the person's now.
+            video.blob = null;
+        }
+        render();
+    },
+
     // Whether a phrase is typed decides whether a recording can start.
     typed: function phraseTyped() {
         render();
@@ -316,7 +400,10 @@ const callbacks = {
     // in its own words.
     //======================
     leaving: function leavingPage(event) {
-        if (context.log.length > context.savedEntries) {
+        const videoWaits = context.videos.some(function notSaved(video) {
+            return !video.saved;
+        });
+        if (context.log.length > context.savedEntries || videoWaits) {
             event.preventDefault();
         }
     },
@@ -342,6 +429,7 @@ module.exports = {
         elements.get("start_button").addEventListener("click", callbacks.start);
         elements.get("stop_button").addEventListener("click", callbacks.stop);
         elements.get("save_button").addEventListener("click", callbacks.save);
+        elements.get("save_video_button").addEventListener("click", callbacks.saveVideo);
         elements.get("phrase_input").addEventListener("input", callbacks.typed);
         document.addEventListener("visibilitychange", callbacks.visibility);
         window.addEventListener("beforeunload", callbacks.leaving);

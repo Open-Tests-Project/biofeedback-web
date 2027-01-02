@@ -28,6 +28,8 @@ function publicDir(manifest) {
         fs.writeFileSync(path.join(folder, "paced-breathing_abc.css"), "/* style */");
         fs.writeFileSync(path.join(folder, "speech-recording_abc.js"), "// script");
         fs.writeFileSync(path.join(folder, "speech-recording_abc.css"), "/* style */");
+        fs.writeFileSync(path.join(folder, "speech-marks_abc.js"), "// script");
+        fs.writeFileSync(path.join(folder, "speech-marks_abc.css"), "/* style */");
     }
     return folder;
 }
@@ -39,7 +41,8 @@ function configWith(changes) {
             "home.js": "home_abc.js", "home.css": "home_abc.css",
             "sensor-check.js": "sensor-check_abc.js", "sensor-check.css": "sensor-check_abc.css",
             "paced-breathing.js": "paced-breathing_abc.js", "paced-breathing.css": "paced-breathing_abc.css",
-            "speech-recording.js": "speech-recording_abc.js", "speech-recording.css": "speech-recording_abc.css"
+            "speech-recording.js": "speech-recording_abc.js", "speech-recording.css": "speech-recording_abc.css",
+            "speech-marks.js": "speech-marks_abc.js", "speech-marks.css": "speech-marks_abc.css"
         })
     }, changes);
 }
@@ -111,7 +114,7 @@ test("the paced breathing is handed its protocol file with the hash of the file'
     assert.match(page.body, /<input type="text" id="participant-input"[^>]*>/);
     assert.match(page.body, /<input type="text" id="session-number-input"[^>]*>/);
     assert.match(page.body, /<button type="button" id="save-session-button" disabled>Save the session<\/button>/);
-    for (const address of ["/", "/sensor-check", "/speech-recording"]) {
+    for (const address of ["/", "/sensor-check", "/speech-recording", "/speech-marks"]) {
         const other = await server.inject({ method: "GET", url: address, headers: local });
         assert.equal(handedBy(other).protocol, null, address);
     }
@@ -149,8 +152,10 @@ test("the page of the speech recording is given with its own script and texts, a
     assert.match(page.body, /<a href="\/">/);
     assert.ok(!/\[[a-z_]+\]/.test(page.body));
     // Nothing can be pressed before the page's script has looked at the browser.
-    assert.equal((page.body.match(/<button /g) || []).length, 5);
-    assert.equal((page.body.match(/<button [^>]*disabled>/g) || []).length, 5);
+    assert.equal((page.body.match(/<button /g) || []).length, 6);
+    assert.equal((page.body.match(/<button [^>]*disabled>/g) || []).length, 6);
+    // Whether the video and the sound are kept is the person's to say, before a recording.
+    assert.match(page.body, /<input type="checkbox" id="keep-input" checked>/);
     // What the camera sees is shown without its sound, and is named for who cannot see it.
     assert.match(page.body, /<video class="preview" id="preview" muted playsinline aria-label="What the camera sees"><\/video>/);
     assert.match(page.body, /<input type="text" id="phrase-input" autocomplete="off" maxlength="200">/);
@@ -162,6 +167,39 @@ test("the page of the speech recording is given with its own script and texts, a
     assert.match(home.body, /<a id="speech-recording-link" href="\/speech-recording">Record a phrase<\/a>/);
     const italian = await server.inject({ method: "GET", url: "/speech-recording?lang=it", headers: local });
     assert.match(italian.body, /Registra una frase/);
+    await server.close();
+});
+
+test("the page of the marks is given with its own script and texts, a file to choose and nothing else to press", async function () {
+    const server = await buildServer({ config: configWith({}) });
+    const page = await server.inject({ method: "GET", url: "/speech-marks", headers: local });
+    assert.equal(page.statusCode, 200);
+    assert.match(page.body, /<script src="\/public\/speech-marks_abc\.js" defer><\/script>/);
+    assert.match(page.body, /<link rel="stylesheet" href="\/public\/speech-marks_abc\.css">/);
+    assert.match(page.body, /<a href="\/">/);
+    assert.ok(!/\[[a-z_]+\]/.test(page.body));
+    // A file is chosen, and it is sent nowhere: the page has no form and no address to send to.
+    assert.match(page.body, /<input type="file" id="file-input" accept="\.jsonl">/);
+    assert.ok(!/<form|action=|method=/.test(page.body));
+    // Before a file is open nothing can be added or saved; the button of a repetition waits in its template.
+    assert.match(page.body, /<button type="button" id="add-button" class="quiet" disabled>Add a repetition<\/button>/);
+    assert.match(page.body, /<button type="button" id="save-button" disabled>Save the marks<\/button>/);
+    assert.match(page.body, /<select id="recording-select" disabled><\/select>/);
+    assert.equal((page.body.match(/<button /g) || []).length, 4);
+    // The video of a recording is chosen after the recording, and is shown only once one is open.
+    assert.match(page.body, /<input type="file" id="video-input" accept="video\/mp4,video\/webm,\.mp4,\.webm" disabled>/);
+    assert.match(page.body, /<video class="player" id="player" controls playsinline hidden aria-label="The video of the recording"><\/video>/);
+    // The drawing is named for who cannot see it.
+    assert.match(page.body, /<svg class="chart" id="chart" role="img" aria-label="The opening of the lips, how fast it changes, and the loudness of the voice, over the time of the recording"/);
+    const handed = JSON.parse(page.body.match(/<script type="application\/json" id="client-data">(.*)<\/script>/)[1]);
+    assert.equal(handed.texts.marks_save, "Save the marks");
+    assert.equal(handed.appVersion, require(path.resolve(process.cwd(), "package.json")).version);
+    assert.equal(handed.protocol, null);
+    // The home page links to it.
+    const home = await server.inject({ method: "GET", url: "/", headers: local });
+    assert.match(home.body, /<a id="speech-marks-link" href="\/speech-marks">Mark the repetitions<\/a>/);
+    const italian = await server.inject({ method: "GET", url: "/speech-marks?lang=it", headers: local });
+    assert.match(italian.body, /Segna le ripetizioni/);
     await server.close();
 });
 

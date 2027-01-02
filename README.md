@@ -124,24 +124,90 @@ the camera and the microphone on, wait until the page says a face is
 seen, type the phrase, press **Start**, say the phrase ten times or more
 with a pause after each, and press **Stop**. **Save the log** writes what
 was recorded
-([its format](docs/architecture.md#the-log-of-a-speech-recording)).
+([its format](docs/architecture.md#the-log-of-a-speech-recording)), and
+**Save the video** the video of each recording, one at a press.
 
-**The page keeps numbers, and no picture and no sound.** Each picture of
-the camera is looked at in the page, 50 points of the lips and the face
-are kept of it, and the picture is gone. Of the sound, how loud each
-hundredth of a second was is kept. Nothing is sent anywhere: the program
-that finds the face (MediaPipe's Face Landmarker) and its model are files
-of this server, and the version of it used here is the last that sends
-no figures about its use to its maker. The log is a file on your
-computer. It holds where the points of a person's lips and face were:
-keep it as carefully as a recording of them.
+**The log holds numbers, and no picture and no sound.** Each picture of
+the camera is looked at in the page and 50 points of the lips and the
+face are kept of it. Of the sound, how loud each hundredth of a second
+was is kept. The log is a file on your computer. It holds where the
+points of a person's lips and face were: keep it as carefully as a
+recording of them.
 
-This is a first page, for looking at real signals. It does not say where
-a repetition begins and ends, and it works out no measure. The project's
-rules for the measure
+**The video and the sound themselves are kept beside it, unless you say
+not to.** With the box "Keep the video and the sound of the recording"
+ticked, as it is when the page opens, the browser's own recorder writes
+what the camera and the microphone give into one file
+(`speech-recording-<day>T<time>Z-<number>.webm`), and the log says which
+file it is and where its time begins. The video is there so that each
+repetition can be seen and heard when its start and its end are marked:
+from the lines alone that could not be done. It shows a face and holds a
+voice. Untick the box and the page keeps numbers only, as it did before.
+
+Nothing is sent anywhere, video or numbers: the program that finds the
+face (MediaPipe's Face Landmarker) and its model are files of this
+server, and the version of it used here is the last that sends no
+figures about its use to its maker. What is recorded stays in the page
+until you save it, and is lost when the page is closed.
+
+This page does not say where a repetition begins and ends, and it works
+out no measure: that is done from the saved log, on the page below. It
+needs a recent Chrome or Edge. It is not a medical device: it does not
+assess speech and does not treat.
+
+### Mark the repetitions
+
+<http://127.0.0.1:4300/speech-marks> opens a log saved by "Record a
+phrase" and works out the spatiotemporal index from it: one number for
+how much the repetitions of the phrase differ from one another once each
+is brought to the same length and the same size. Choose the file. The
+page draws how far the lips were open, how fast they opened and closed,
+and how loud the voice was, and proposes a start and an end for each
+repetition.
+
+**Open the recording's video too, when it has one.** The page takes only
+the file the log names (it holds the SHA-256 of its bytes against the
+log's). **Play** on a repetition then shows and sounds it from its start
+to its end, a line on the drawing moves with the video, and choosing or
+moving a mark shows the picture of that moment. A saying that is heard
+whole, with nothing else, has its band in the right place. The video is
+laid on the drawing by the moment its recording was asked for: with a
+drawn picture that is right within a few milliseconds, with a camera it
+is not measured yet, so it serves the eye and the ear and is no measure
+of when a sound began.
+
+**Look at every repetition and correct its marks.** The proposal is a
+help and is often wrong, and the index goes by the marks more than by
+anything else: in the tests, one start moved by a fifth of a second takes
+a made-up recording's index from 5.8 to 30.9. To move a mark, choose its
+start or its end in the list and click on the drawing, or type the time;
+the arrow keys move it by 5 ms. A repetition can be removed, and one can
+be added. A repetition whose marks give no record (a picture is missing
+between them, the lips do not move, a mark lies outside the recording) is
+left out, and the page says why.
+
+A small drawing under the large one lays the repetitions over one
+another, each between its marks and brought to the same length and size.
+When its lines lie on one another, the bands are cut at the same moments
+of the phrase; a line that goes its own way is a repetition still to
+correct, and choosing a repetition in the list draws its line heavier.
+
+The index is worked out with the project's rules
 ([`open-tests-spec`](https://github.com/Open-Tests-Project/open-tests-spec),
-`speech/spec.md`) are in the code and held to their cases, and no page
-uses them yet: where a repetition begins and ends is in no rule. It needs a recent Chrome or Edge. It is not a medical
+`speech/spec.md`) and their usual settings, which the page shows. The
+lips are the two points in the middle of their outer edge, and their
+distance is counted in measures of the face, from one outer corner of
+the eyes to the other. **Save the marks** writes each mark, whether the
+page proposed it or a person put it, the settings and the result
+([its format](docs/architecture.md#the-file-of-the-marks)), so that the
+same number can be worked out again from the log and that file. The file
+holds no point of the face, no picture and no sound; it names the video
+and says whether it was open when the marks were saved. Nothing is sent
+anywhere: the log and the video are read in the page.
+
+The page gives a number and what it was made from. It says nothing about
+whether an index is large or small, and an index from a camera has not
+been held against one from a laboratory's markers. It is not a medical
 device: it does not assess speech and does not treat.
 
 Both programs listen on this computer only (`127.0.0.1`), the pages on port
@@ -165,7 +231,7 @@ npm test
 |---|---|---|
 | The API's unit tests | `api/tests/unit` | the routes against their description, what is refused, what a failure writes |
 | The API's features | `api/tests/features` | the API asked over HTTP, as a program outside it does |
-| The pages' unit tests | `bff/tests/unit` | the server, the language of a page, the texts in every language, the browser-side rules, the reading of a heart-rate packet and the three measures of the times between beats against the project's shared cases, the Bluetooth driver, the styles |
+| The pages' unit tests | `bff/tests/unit` | the server, the language of a page, the texts in every language, the browser-side rules, the reading of a heart-rate packet, the three measures of the times between beats and the three rules on speech against the project's shared cases, the Bluetooth driver, the styles |
 | The pages' features | `bff/tests/features` | the pages opened in a real Chrome, against the real API |
 
 No test needs a strap: the driver and the page are tried against a
@@ -238,7 +304,12 @@ exports as tables; keeping anything between
 visits; accounts; sensors other than a heart-rate strap; a colour of this
 part's own in the design tokens; the design tokens among the files
 `shared.json` records; a rule on how
-a lost packet is known, so that a run can end there.
+a lost packet is known, so that a run can end there. For speech: the
+marks of a recording opened again from their file; the smoothing of the
+lips' signal that the laboratory does (a filter at 10 Hz); how the
+sound's clock stands to the pictures'; how a camera's video stands in
+time to the points taken from its pictures; an index from a camera held
+against one from a laboratory's markers, and from one day to the next.
 
 ## Licence
 

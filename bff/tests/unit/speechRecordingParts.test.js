@@ -28,6 +28,10 @@ const trackPicture = require("frontend/pages/speech-recording/src/services/track
 const readClock = require("frontend/pages/speech-recording/src/services/readClock");
 const turnOff = require("frontend/pages/speech-recording/src/services/turnOff");
 const saveLog = require("frontend/pages/speech-recording/src/services/saveLog");
+const recorder = require("frontend/drivers/recorder");
+const startVideo = require("frontend/pages/speech-recording/src/services/startVideo");
+const endVideo = require("frontend/pages/speech-recording/src/services/endVideo");
+const saveVideo = require("frontend/pages/speech-recording/src/services/saveVideo");
 
 function failure(name) {
     const error = new Error(name);
@@ -738,6 +742,173 @@ test("the log is handed over as a file named after when the page was opened", as
         });
         // Where nothing can be handed over, the service says so.
         assert.deepEqual(saveLog({ openedAt: "2027-01-01T10:20:30.456Z", userAgent: "A browser", appVersion: "0.1.0", entries: [] }), { ok: false, message: "LOG_NOT_SAVED", errors: [] });
+    } finally {
+        URL.createObjectURL = original.create;
+        URL.revokeObjectURL = original.revoke;
+    }
+});
+
+//=====================
+// The browser's recorder, as far as the page uses it: it is made for a
+// stream and a kind of file, says when it runs, hands over what it wrote
+// when it is stopped, and stops by itself when the camera does.
+//======================
+function fakeRecorderClass(written) {
+    function FakeRecorder(stream, options) {
+        const listeners = {};
+        const made = {
+            stream: stream,
+            mimeType: options.mimeType,
+            videoBitsPerSecond: 2500000,
+            audioBitsPerSecond: 128000,
+            state: "inactive",
+            stops: 0,
+            addEventListener: function addEventListener(name, listener) {
+                listeners[name] = (listeners[name] || []).concat([listener]);
+            },
+            tell: function tell(name, event) {
+                (listeners[name] || []).forEach(function call(listener) {
+                    listener(event);
+                });
+            },
+            start: function start() {
+                made.state = "recording";
+            },
+            // What a browser does: the file first, then the word that it stopped.
+            stop: function stop() {
+                made.stops += 1;
+                made.end();
+            },
+            end: function end() {
+                made.state = "inactive";
+                for (const part of written) {
+                    made.tell("dataavailable", { data: new Blob([part]) });
+                }
+                made.tell("stop", {});
+            }
+        };
+        FakeRecorder.made.push(made);
+        return made;
+    }
+    FakeRecorder.made = [];
+    FakeRecorder.isTypeSupported = function isTypeSupported(type) {
+        return type.startsWith("video/webm");
+    };
+    return FakeRecorder;
+}
+
+test("the kind of file is the first of those named that the browser can write", async function () {
+    await withGlobals({ MediaRecorder: fakeRecorderClass([]) }, async function () {
+        assert.equal(recorder.pickType(["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm"]), "video/webm;codecs=vp9,opus");
+        assert.equal(recorder.pickType(["video/webm", "video/webm;codecs=vp9,opus"]), "video/webm");
+        assert.equal(recorder.pickType(["video/mp4"]), null);
+        assert.equal(recorder.pickType([]), null);
+    });
+    // A browser without a recorder can write none.
+    await withGlobals({ MediaRecorder: undefined }, async function () {
+        assert.equal(recorder.pickType(["video/webm"]), null);
+    });
+});
+
+test("a stream is recorded into one file, with the moment it was asked for and the moment it ran", async function () {
+    const Fake = fakeRecorderClass(["one ", "", "two"]);
+    await withGlobals({ MediaRecorder: Fake }, async function () {
+        const running = [];
+        const before = performance.now();
+        const recording = recorder.start({ stream: "the stream", mimeType: "video/webm", onRunning: function onRunning(told) {
+            running.push(told);
+        } });
+        const after = performance.now();
+        const made = Fake.made[0];
+        assert.equal(made.stream, "the stream");
+        assert.equal(made.mimeType, "video/webm");
+        assert.equal(made.state, "recording");
+        assert.ok(recording.calledAt >= before && recording.calledAt <= after);
+        // The browser says a little later that it runs, with the time of its saying.
+        assert.deepEqual(running, []);
+        made.tell("start", { timeStamp: 1234.5 });
+        assert.deepEqual(running, [{ at: 1234.5 }]);
+
+        const file = await recorder.stop(recording);
+        assert.equal(made.stops, 1);
+        // A part of no bytes is left out; the rest are one file, in order.
+        assert.equal(await file.blob.text(), "one two");
+        assert.equal(file.blob.type, "video/webm");
+        assert.deepEqual([file.mimeType, file.videoBitsPerSecond, file.audioBitsPerSecond], ["video/webm", 2500000, 128000]);
+        assert.deepEqual(Array.from(await recorder.bytesOf(new Blob(["AB"]))), [65, 66]);
+    });
+});
+
+test("a recorder that stopped by itself gives what it had written, and is not stopped again", async function () {
+    const Fake = fakeRecorderClass(["until the camera went"]);
+    await withGlobals({ MediaRecorder: Fake }, async function () {
+        const recording = recorder.start({ stream: "the stream", mimeType: "video/webm", onRunning: function onRunning() {} });
+        Fake.made[0].end();
+        const file = await recorder.stop(recording);
+        assert.equal(Fake.made[0].stops, 0);
+        assert.equal(await file.blob.text(), "until the camera went");
+    });
+});
+
+test("a video is kept through services that do not throw: started, ended with its name and mark, and saved", async function () {
+    const Fake = fakeRecorderClass(["the video"]);
+    await withGlobals({ MediaRecorder: Fake }, async function () {
+        const started = startVideo({ stream: "the stream", types: ["video/mp4", "video/webm;codecs=vp9,opus"], onRunning: function onRunning() {} });
+        assert.equal(started.ok, true);
+        assert.equal(started.data.mimeType, "video/webm;codecs=vp9,opus");
+        assert.equal(typeof started.data.recording.calledAt, "number");
+
+        const ended = await endVideo({ recording: started.data.recording, openedAt: "2027-01-01T10:20:30.456Z", number: 3 });
+        assert.equal(ended.ok, true);
+        assert.equal(ended.data.name, "speech-recording-20270101T102030Z-3.webm");
+        assert.equal(ended.data.bytes, 9);
+        assert.equal(ended.data.sha256, require("node:crypto").createHash("sha256").update("the video").digest("hex"));
+        assert.equal(await ended.data.blob.text(), "the video");
+        assert.deepEqual([ended.data.mimeType, ended.data.videoBitsPerSecond, ended.data.audioBitsPerSecond], ["video/webm;codecs=vp9,opus", 2500000, 128000]);
+
+        // No kind the browser can write; and a recorder that cannot be made.
+        assert.deepEqual(startVideo({ stream: "the stream", types: ["video/mp4"], onRunning: function onRunning() {} }), { ok: false, message: "VIDEO_NOT_WRITTEN_HERE", errors: [] });
+    });
+    function Refusing() {
+        throw new Error("No recorder for this stream");
+    }
+    Refusing.isTypeSupported = function isTypeSupported() {
+        return true;
+    };
+    await withGlobals({ MediaRecorder: Refusing }, async function () {
+        assert.deepEqual(startVideo({ stream: "the stream", types: ["video/mp4"], onRunning: function onRunning() {} }), { ok: false, message: "VIDEO_NOT_STARTED", errors: [] });
+    });
+    // A file of no bytes is not kept, and neither is one that cannot be ended.
+    await withGlobals({ MediaRecorder: fakeRecorderClass([]) }, async function () {
+        const empty = startVideo({ stream: "the stream", types: ["video/webm"], onRunning: function onRunning() {} });
+        assert.deepEqual(await endVideo({ recording: empty.data.recording, openedAt: "2027-01-01T10:20:30.456Z", number: 1 }), { ok: false, message: "VIDEO_NOT_KEPT", errors: [] });
+    });
+    assert.deepEqual(await endVideo({ recording: null, openedAt: "2027-01-01T10:20:30.456Z", number: 1 }), { ok: false, message: "VIDEO_NOT_KEPT", errors: [] });
+});
+
+test("a video is handed over as the file it is, under its own name", async function () {
+    const handed = [];
+    const link = { hidden: false, click: function click() {
+        handed.push({ name: link.download, address: link.href });
+    }, remove: function remove() {} };
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+    const made = [];
+    URL.createObjectURL = function createObjectURL(blob) {
+        made.push(blob);
+        return "blob:a-video";
+    };
+    URL.revokeObjectURL = function revokeObjectURL() {};
+    const video = new Blob(["the video"], { type: "video/mp4" });
+    try {
+        await withGlobals({ setTimeout: function setTimeout() {}, document: { createElement: function createElement() {
+            return link;
+        }, body: { appendChild: function appendChild() {} } } }, async function () {
+            assert.deepEqual(saveVideo({ name: "speech-recording-20270101T102030Z-1.mp4", blob: video }), { ok: true, data: { name: "speech-recording-20270101T102030Z-1.mp4" } });
+            assert.deepEqual(handed, [{ name: "speech-recording-20270101T102030Z-1.mp4", address: "blob:a-video" }]);
+            // The very file, not a copy written again.
+            assert.equal(made[0], video);
+        });
+        assert.deepEqual(saveVideo({ name: "speech-recording-20270101T102030Z-1.mp4", blob: video }), { ok: false, message: "VIDEO_NOT_SAVED", errors: [] });
     } finally {
         URL.createObjectURL = original.create;
         URL.revokeObjectURL = original.revoke;

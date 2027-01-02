@@ -4,5 +4,6 @@
   "browser_status": "#browser-status",
   "sensor_check_link": "#sensor-check-link",
   "paced_breathing_link": "#paced-breathing-link",
-  "speech_recording_link": "#speech-recording-link"
+  "speech_recording_link": "#speech-recording-link",
+  "speech_marks_link": "#speech-marks-link"
 }

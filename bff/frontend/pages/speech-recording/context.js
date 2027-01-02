@@ -16,6 +16,12 @@ const contextFactory = require("frontend/context_factory");
 //   started
 // - clockTimer: what writes, once a second while a recording runs, how
 //   the sound's clock and the page's stand to each other
+// - video: the keeping of the video and the sound of the recording that
+//   runs, null while none is kept; finishing: how many kept videos are
+//   being put together after their recording ended; videoFailure: why the
+//   last recording's video was not kept
+// - videos: the videos the page holds, each { number, name, blob, bytes,
+//   saved }, until the person saves them or closes the page
 //
 // What the page asks for and works with. Each is the page's own choice
 // until a rule of the project names it, and each is written in the log:
@@ -33,6 +39,19 @@ const contextFactory = require("frontend/context_factory");
 //   the face. Far fewer points than a face is drawn from, and enough for
 //   the mouth.
 // - windowsASecond: how many windows a second the sound is measured in.
+// - videoTypes: the kinds of file a video is kept in, the most wanted
+//   first. WebM with VP8 and Opus comes first because its sound stood
+//   nearest its picture when it was tried: with a drawn picture that
+//   flashes and a tone that beeps at the same moment, the flash was found
+//   in the file within 4 ms of where the log puts it in every kind, and
+//   the beep some 10 ms after it in WebM (VP8 or VP9), some 43 ms after
+//   in MP4 with AAC, and 70 ms before in MP4 with Opus. VP8 asks less of
+//   the processor than VP9, and the face tracker needs the processor.
+//   MP4 is for a browser that writes no WebM. A Mac's own player does not
+//   open WebM; a browser does. Every kind loses some of the picture and
+//   of the sound to make the file small: the video is for a person to
+//   see and hear a repetition, and for a tracker to be run on again, and
+//   is not the sound a measure of the voice should be taken from.
 //
 // - log: everything that happened, in order, as the saved file holds it
 // - savedEntries: how much of the log is in a file the person saved
@@ -56,6 +75,11 @@ module.exports = contextFactory({
     tally: null,
     recordings: 0,
     clockTimer: null,
+    video: null,
+    finishing: 0,
+    videoFailure: null,
+    videos: [],
+    videoTypes: ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus", "video/webm", "video/mp4;codecs=avc1,mp4a.40.2"],
     videoAsked: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } },
     audioAsked: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
     confidences: { detection: 0.5, presence: 0.5, tracking: 0.5 },

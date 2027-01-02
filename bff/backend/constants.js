@@ -11,6 +11,7 @@ module.exports = {
         SENSOR_CHECK: "/sensor-check",
         PACED_BREATHING: "/paced-breathing",
         SPEECH_RECORDING: "/speech-recording",
+        SPEECH_MARKS: "/speech-marks",
         ACTION: "/api/action/:action",
         PUBLIC: "/public/"
     },

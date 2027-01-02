@@ -13,5 +13,6 @@
   "home_sensor_link": "Check a sensor",
   "home_pacer_link": "Paced breathing",
   "home_speech_link": "Record a phrase",
+  "home_marks_link": "Mark the repetitions",
   "home_note": "This is not a medical device. It does not diagnose and does not treat."
 }

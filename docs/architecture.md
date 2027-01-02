@@ -113,7 +113,10 @@ drivers/                       http.js (actions), browser.js (what the browser c
                                microphone), video.js (a camera's pictures, one by one),
                                faceTracker.js (the points of a face), loudness.js and
                                loudness.worklet.js (how loud the microphone is), bytes.js
-                               (a file of this server, and its hash)
+                               (a file of this server, and the hash of some bytes), file.js
+                               (a file the person chose), recorder.js (the browser's
+                               recorder of a camera and a microphone), player.js (a
+                               video file played in the page)
 models/                        the face tracker's model, with where it is from
 utils/                         i18n.js
 style/                         tokens.css (from open-tests-spec), base.css
@@ -406,10 +409,36 @@ spatiotemporal index of `open-tests-spec` (`speech/spec.md`), which is
 worked out from repetitions that are already cut out: this page gives the
 recordings to put the marks on. It works out nothing itself.
 
-- **Numbers only.** A picture is worked on in the page and then gone; the
-  sound never leaves the browser's audio thread. What is kept of a
-  picture is 50 points of the face, and of the sound how loud each
-  hundredth of a second was. The log holds no picture and no sound.
+- **The log holds numbers only.** What is kept of a picture is 50 points
+  of the face, and of the sound how loud each hundredth of a second was;
+  the measure of the sound never leaves the browser's audio thread. The
+  log holds no picture and no sound.
+- **The video and the sound are kept beside it, when the person says
+  so** (a box that is ticked when the page opens, read when "Start" is
+  pressed, and written in the log by the lines it leaves or does not
+  leave). This is a change of mind: the page first kept numbers only,
+  and the marks of a real recording could not be put from lines alone.
+  The browser's own recorder (`drivers/recorder.js`, `MediaRecorder`)
+  writes the page's camera and microphone into one file, which stays in
+  the page until "Save the video" hands it over; leaving the page with
+  one unsaved asks first. The log names the file by the SHA-256 of its
+  bytes and says where its time begins: the `t` of `video-started` is
+  the moment the recorder was asked to start, taken just before the
+  asking. **That this is the file's time 0 was tried with a drawn picture
+  only:** a picture that flashes once a second and a tone that beeps
+  with it, recorded through the page, have the flash within 4 ms of
+  where the log puts it, in WebM and in MP4. With a camera it is not
+  tried, and a picture's `captureTime` is earlier than the moment the
+  picture reached the recorder by what the camera and the browser take.
+- **The kind of file is WebM (VP8, Opus)**, then WebM as the browser
+  makes it, then MP4 (`context.js`, `videoTypes`). In the same trial the
+  beep stood some 10 ms after the flash in WebM, some 43 ms after it in
+  MP4 with AAC and 70 ms before it in MP4 with Opus; VP8 asks less of
+  the processor than VP9, and the tracker needs the processor. The file
+  is made small by losing some of the picture and of the sound (the
+  recorder's own 2.5 Mbit/s and 128 kbit/s): it is for a person to see
+  and hear a repetition, and for a tracker to be run on again, and no
+  measure of the voice is to be taken from its sound.
 - **Nothing is asked of another computer.** The face tracker is
   MediaPipe's Face Landmarker (`@mediapipe/tasks-vision`). Its loader,
   its WebAssembly and its model are copied into the build as they are
@@ -472,8 +501,8 @@ recordings to put the marks on. It works out nothing itself.
 What is made of a recording is decided in `open-tests-spec`
 (`speech/spec.md`, of which `docs/speech-spec.md` is a copy), in three
 rules, each with cases that are copied to `tests/shared/`. Each rule is
-one function of `src/features/`, held to its cases, and no page uses
-them yet:
+one function of `src/features/`, held to its cases, and the page of the
+marks uses all three:
 
 - **The opening of the lips in one picture**
   (`measureLipOpening.js`, with `distanceInPicture.js`): how far apart a
@@ -491,7 +520,8 @@ Each takes its settings from the caller and gives `{ ok: true, ... }` or
 `{ ok: false, reason }` with the reason the shared rule names. A setting
 that is left out is refused (`hasExactlyKeys.js`), and a whole number is
 one however a file wrote it (`isWholeNumber.js`), as the rules say. Where
-the marks are put is in no rule yet.
+the marks are put is in no rule: a person puts them, on the page of the
+marks.
 
 #### The log of a speech recording
 
@@ -511,16 +541,136 @@ lines. Its own lines:
 | `picture` | a picture of a recording was tracked | `presented`: the browser's number of the picture; `captureTime`, `presentationTime`, `mediaTime` (each `null` when the browser does not say); `width`, `height`; `trackMs`: how long the tracking took; `points`: 50 of `[x, y, z]`, or `null` when no face was found; `matrix`: 16 numbers, or `null` |
 | `loudness` | a window of sound of a recording was measured | `frame`: the count of its first sample; `rms`, `peak`: between 0 and 1 |
 | `recording-ended` | a recording ended | `number`; `reason`: `stopped`, `turned-off`, or why it was lost |
+| `video-started` | the recorder was asked to keep the video of a recording; `t` is the moment of the asking, where the video's own time begins | `number`; `mimeType`: the kind of file asked for |
+| `video-running` | the browser said the recorder runs; `t` is the time of its saying | `number` |
+| `video-ended` | the video was put together, after the recording's end | `number`; `file`: its name; `mimeType`; `bytes`; `sha256`: of its bytes; `videoBitsPerSecond`, `audioBitsPerSecond`: as the recorder says them |
+| `video-failed` | the video was not kept | `number`; `reason`: `VIDEO_NOT_WRITTEN_HERE`, `VIDEO_NOT_STARTED` or `VIDEO_NOT_KEPT` |
 | `off` | "Turn off" was pressed | |
 | `lost` | the camera or the microphone stopped by itself | `reason` |
 | `failed` | something did not start, or the tracker stopped | `reason` |
 
 `t` of a `picture` is when the page was told of it; of a `loudness`, when
 the measure reached the page, which is later than the sound by an amount
-that changes: the window's place in time is its `frame`. This is a first
-format, kept in this repository. It holds where the points of a person's
-lips and face were, and is to be kept as carefully as a recording of
-them.
+that changes: the window's place in time is its `frame`. A recording
+whose video was not asked for has none of the four `video-` lines; one
+whose page was closed before the video was put together has
+`video-started` and no `video-ended`. This is a first format, kept in
+this repository. It holds where the points of a person's lips and face
+were, and is to be kept as carefully as a recording of them; the video
+is a recording of them.
+
+### The marks (`pages/speech-marks`)
+
+A person opens a saved log of the speech recording, says where each
+repetition of the phrase begins and ends, and the page works out the
+spatiotemporal index with the three shared rules. The server has no part
+in it: the file is read in the page (`drivers/file.js`) and goes nowhere.
+
+- **From a log to a signal.** `parseLog.js` reads the file back into its
+  recordings; a recording takes the tracker's `points` and the sound's
+  rate from the lines before its start, and one whose end is missing is
+  taken as far as it goes. `lipSignal.js` gives one sample for each
+  picture with a face: its time and its opening by `measureLipOpening`.
+  A picture without a face, without its time, or not later than the one
+  before gives no sample and is counted; the gap it leaves is seen by
+  the rule that cuts.
+- **The page's own choices**, in `context.js`, shown on the page and
+  written in every file of marks. The lips are the tracker's points 0
+  and 17, the middle of the outer edge of the upper and of the lower
+  lip, which is where the laboratory the index comes from sticks its
+  markers; the measure of the face is from point 33 to point 263, the
+  outer corners of the eyes; the depth is left out; a picture's time is
+  `captureTime`, when it was taken, and not when the page was told of
+  it. The settings of the cut and of the index are the usual ones of
+  `speech/spec.md`, and a test holds them to its tables.
+- **The proposal of the marks is a help, and no rule.** `loudnessSignal.js`
+  puts each window of sound on the page's clock by the first `clock`
+  line of the recording; `findVoice.js` takes as voice what stays above
+  the line halfway between the quiet and the loud of that recording
+  (pauses under 250 ms joined, at least 300 ms long); `proposeMarks.js`
+  looks, from 300 ms before a stretch of voice to 150 ms after it, for
+  the moments the lips open fastest, and proposes the first and the last
+  of them, which is where the laboratory cuts by hand. Where fewer than
+  two are found it proposes the voice's own start and end. On a real
+  recording none of this cuts every repetition at the same place of the
+  phrase, and the index goes by the marks more than by any other choice:
+  the page says so, and nothing is reported from marks a person has not
+  looked at. How the sound's clock stands to the pictures' is not
+  settled, and no measure is taken from the sound.
+- **What the marks give** (`measureMarks.js`). Each pair of marks is cut
+  by `cutRecord`; the records that were cut go to
+  `measureSpatiotemporalIndex`. A repetition the cut refuses stays in
+  the list with its reason and is left out of the index. So does one
+  whose record the index would refuse by itself (nothing moves in it):
+  the shared rule refuses a whole set for one such record, and whether a
+  record is one is asked of that rule, with the record given to it
+  twice.
+- **The drawing** is an SVG as wide as the recording is long, 200 units
+  a second, moved along under its card: the opening, its speed
+  (`speedOf.js`) and the loudness, each in a band of its own
+  (`tracePoints.js`), with a band and two lines for each repetition. A
+  start or an end is chosen by going into its field; a click on the
+  drawing puts it there (`timeOfPlace.js`), and the drawing is moved
+  along until the chosen one is seen (`scrollToShow.js`). A row of the
+  list is made once from the view's template and written again after,
+  so a field is not taken away from under the person typing in it.
+- **Whether the marks are right is shown, and not only asked.** Under
+  the large drawing a small one lays the repetitions over one another
+  (`overlayLines.js`), each as the index compares it (`shapeRecord.js`,
+  made of the shared rule's own functions; a test holds the spread
+  across these shapes to the rule's deviations). Lines that lie on one
+  another are repetitions cut at the same moments of the phrase; the
+  line of the repetition chosen in the list is drawn heavier, so one
+  that goes its own way can be found and its marks moved. Each band in
+  the large drawing carries its repetition's number, and the page
+  begins with what to do, step by step.
+- **The video of the recording, to see and hear a repetition**
+  (`drivers/player.js`; `openVideo.js` and the services beside it). A
+  recording whose log has a `video-started` line can be given its video.
+  The file is read in the page, its SHA-256 is held against the log's
+  `video-ended`, and a file with other bytes is refused: marks put by
+  the sound of another recording would be wrong, and nothing would show
+  it. A log without `video-ended` takes the file the person chooses,
+  and the page says it cannot tell. A moment of the recording is the
+  moment `(t - video-started.t) / 1000` of the video (`videoTimeOf.js`).
+  "Play" on a repetition plays from its start mark and stops when the
+  video's time has reached its end mark (`describePlaying.js`). The
+  video's time is looked at once for every time the screen is drawn
+  again, which stops it within some hundredths of a second; going by
+  the pictures the element shows stopped it up to a tenth of a second
+  late. A line on the drawing stands where the video is,
+  and choosing or moving a mark stops the video at the picture of that
+  mark. Showing another recording, or another log, takes the video out.
+  How near the video's time is to the points' with a camera is not
+  measured: the page and its file say the video serves the eye and the
+  ear.
+- **No word on whether an index is large or small.** The page gives the
+  number, how many repetitions it is made from, the points and the
+  settings. A test reads the page's texts for words of a norm.
+
+#### The file of the marks
+
+`speech-marks-<the log's day and time>-<number of the recording>.json`
+(a log that was renamed gives `marks-<its name>-<number>.json`), one
+JSON object, `format` `open-tests/biofeedback-speech-marks`,
+`formatVersion` 1:
+
+| Key | What it holds |
+|---|---|
+| `savedAt`, `appVersion` | when the file was made, and the version of the pages |
+| `recording` | `file`: the log's name; `sha256`: of its bytes; `openedAt`: the log's own; `number`, `phrase`: of the recording in it; `startedAtMs`, `endedAtMs`; `video`: `null` when the recording has none, else `file` and `sha256` as the log names them (`null` where it does not), `startedAtMs`: where the video's time begins, and `open`: whether the video was open in the page when the marks were saved |
+| `signal` | `upper`, `lower`, `left`, `right`: the numbers of the tracker's points; `depth`; `time`: which time of a picture was taken |
+| `cut`, `index` | the settings given to the two shared rules |
+| `marks` | for each repetition `startMs`, `endMs`; `proposed`: the two the page proposed, or `null` when a person added the repetition; `gives`: `durationMs` and `samples`, or `null`; `refused`: why it is left out, or `null` |
+| `result` | `index`; `records`: how many repetitions it is made from; `deviations`; `refused`: why there is no index, or `null` |
+
+Times are milliseconds on the log's clock, as `captureTime` is. A mark
+that differs from its `proposed` was moved by a person. The file holds
+the phrase, and no point of a face, no picture and no sound; with the
+log it gives the same index again. Marks put with the video open and
+marks put from the lines alone are not the same work, and `open` tells
+them apart. It is a first format, kept in this repository,
+and it cannot be opened again by the page yet.
 
 ## What keeps other sites out
 
@@ -552,7 +702,17 @@ reach it, it needs accounts.
   tracker and the measure of the sound then run as they do for a person.
   The drawing has no face: what a picture with a face keeps is in the
   unit tests, and whether the tracker finds a real mouth is tried by a
-  person.
+  person. The video of a recording is written by the browser's real
+  recorder from that drawing and tone, and played back in the scenario;
+  the video the marks are tried with is made the same way, once, in the
+  page of the scenario. No person's video is in the repository.
+- The recording the marks are tried on is made up:
+  `tests/helpers/makeSpeechLog.js` writes a log as the recording page
+  does, of a drawn face whose lips open three times in each repetition
+  and a voice that is a number. Where its marks are proposed is known
+  from how it is drawn, and its index, 5.847022447656607, is what the
+  reference rules of `open-tests-spec` give in Python for the same
+  recording and marks. No person's recording is in the repository.
 - No test needs a sensor. `tests/helpers/installFakeStrap.js` is what a
   browser's Bluetooth gives a page, made of plain objects: the unit tests
   put it in `navigator.bluetooth` under Node, and the features hand it to

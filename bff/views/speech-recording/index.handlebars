@@ -35,6 +35,8 @@
   <section class="card" aria-labelledby="recording-heading">
     <h2 id="recording-heading">{{_t "speech_recording_heading"}}</h2>
     <label class="field"><span>{{_t "speech_phrase_label"}}</span><input type="text" id="phrase-input" autocomplete="off" maxlength="200"></label>
+    <label class="check"><input type="checkbox" id="keep-input" checked><span>{{_t "speech_keep_label"}}</span></label>
+    <p class="page-note">{{_t "speech_keep_note"}}</p>
     <div class="controls">
       <button type="button" id="start-button" disabled>{{_t "speech_start"}}</button>
       <button type="button" id="stop-button" class="quiet" disabled>{{_t "speech_stop"}}</button>
@@ -46,9 +48,11 @@
       <div class="line"><dt>{{_t "speech_not_given_label"}}</dt><dd id="tally-not-given">{{_t "speech_unknown"}}</dd></div>
       <div class="line"><dt>{{_t "speech_track_label"}}</dt><dd id="tally-track">{{_t "speech_unknown"}}</dd></div>
       <div class="line"><dt>{{_t "speech_windows_label"}}</dt><dd id="tally-windows">{{_t "speech_unknown"}}</dd></div>
+      <div class="line"><dt>{{_t "speech_video_label"}}</dt><dd id="tally-video" aria-live="polite">{{_t "speech_video_none"}}</dd></div>
     </dl>
     <div class="controls">
       <button type="button" id="save-button" class="quiet" disabled>{{_t "speech_save"}}</button>
+      <button type="button" id="save-video-button" class="quiet" disabled>{{_t "speech_save_video"}}</button>
     </div>
     <p class="page-note">{{_t "speech_log_note"}}</p>
   </section>
